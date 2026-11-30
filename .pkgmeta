@@ -1,0 +1,14 @@
+package-as: Heatline
+
+manual-changelog:
+  filename: CHANGELOG.md
+  markup-type: markdown
+
+# No libraries and no externals: building a release downloads nothing.
+
+ignore:
+  - README.md
+  - docs
+  - tests
+  - tools
+  - media/icon-400.png

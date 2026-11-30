@@ -1,0 +1,8 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+	<!-- The world map's heat dots and activity track: one pin over the whole map (Map.lua) -->
+	<Frame name="HeatlinePinTemplate" mixin="HeatlinePinMixin" virtual="true">
+		<Scripts>
+			<OnLoad method="OnLoad"/>
+		</Scripts>
+	</Frame>
+</Ui>

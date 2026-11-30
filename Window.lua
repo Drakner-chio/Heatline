@@ -1,0 +1,553 @@
+-- Heatline: the window (Activities, Statistics, Settings) and the minimap button.
+local _, ns = ...
+local HL = ns.HL
+local T = ns.Theme
+local L = ns.L
+local C = T.C
+
+local W, H = 640, 500
+local SIDE = 150
+local PAGE_W = W - SIDE - 32     -- 458
+local BODY_H = H - 44 - 16       -- below the header
+
+HL.ui = {}
+
+---------------------------------------------------------------------------
+-- The frame, header and sidebar
+---------------------------------------------------------------------------
+local PAGES = {
+    { key = "activities", title = "Activities", sub = "Your trips, newest first", icon = "Interface\\Icons\\Ability_Tracking" },
+    { key = "stats", title = "Statistics", sub = "Totals, records and your zones", icon = "Interface\\Icons\\INV_Misc_Note_05" },
+    { key = "settings", title = "Settings", sub = "Recording and the heatmap", icon = "Interface\\Icons\\INV_Misc_Gear_01" },
+}
+
+function HL:BuildWindow()
+    if self.window then return self.window end
+    local f = CreateFrame("Frame", "HeatlineWindow", UIParent)
+    f:SetSize(W, H)
+    f:SetPoint("CENTER")
+    f:SetFrameStrata("HIGH")
+    f:SetMovable(true)
+    f:EnableMouse(true)
+    f:RegisterForDrag("LeftButton")
+    f:SetScript("OnDragStart", f.StartMoving)
+    f:SetScript("OnDragStop", f.StopMovingOrSizing)
+    f:SetClampedToScreen(true)
+    T.Fill(f, C.win)
+    T.Border(f, C.edge)
+    if UISpecialFrames then table.insert(UISpecialFrames, "HeatlineWindow") end
+    f:Hide()
+
+    -- sidebar
+    local side = CreateFrame("Frame", nil, f)
+    side:SetPoint("TOPLEFT") side:SetPoint("BOTTOMLEFT")
+    side:SetWidth(SIDE)
+    T.Fill(side, C.side)
+    local logo = side:CreateTexture(nil, "ARTWORK")
+    logo:SetSize(26, 26)
+    logo:SetPoint("TOPLEFT", 14, -12)
+    logo:SetTexture(T.LOGO)
+    local name = T.Text(side, nil, 16)
+    name:SetText("Heatline")
+    name:SetPoint("LEFT", logo, "RIGHT", 8, 4)
+    local ver = T.Text(side, nil, 10, C.faint)
+    ver:SetPoint("TOPLEFT", name, "BOTTOMLEFT", 0, -1)
+    self.ui.version = ver
+
+    local status = T.Text(side, nil, 11, C.muted)
+    status:SetPoint("BOTTOMLEFT", 14, 14)
+    status:SetWidth(SIDE - 24)
+    self.ui.status = status
+
+    -- close
+    local close = T.Button(f, nil, 22, 22)
+    close.label:SetText("x")
+    close:SetPoint("TOPRIGHT", -10, -10)
+    close:SetScript("OnClick", function() f:Hide() end)
+
+    -- page title
+    local title = T.Text(f, nil, 17)
+    title:SetPoint("TOPLEFT", SIDE + 16, -14)
+    local sub = T.Text(f, nil, 12, C.muted)
+    sub:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -3)
+    self.ui.title, self.ui.sub = title, sub
+
+    f.tabs, f.pages = {}, {}
+    for i, p in ipairs(PAGES) do
+        local tab = CreateFrame("Button", nil, side)
+        tab:SetSize(SIDE, 30)
+        tab:SetPoint("TOPLEFT", 0, -60 - (i - 1) * 32)
+        local hl = tab:CreateTexture(nil, "BACKGROUND")
+        hl:SetAllPoints()
+        hl:SetColorTexture(1, 1, 1, 0.05)
+        tab.hl = hl
+        local bar = tab:CreateTexture(nil, "ARTWORK")
+        bar:SetPoint("TOPLEFT") bar:SetPoint("BOTTOMLEFT")
+        bar:SetWidth(3)
+        bar:SetColorTexture(unpack(C.accent))
+        tab.bar = bar
+        local icon = tab:CreateTexture(nil, "ARTWORK")
+        icon:SetSize(16, 16)
+        icon:SetPoint("LEFT", 14, 0)
+        icon:SetTexture(p.icon)
+        icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        local fs = T.Text(tab, p.title, 13)
+        fs:SetPoint("LEFT", icon, "RIGHT", 8, 0)
+        tab.text = fs
+        tab:SetScript("OnClick", function() HL:ShowPage(p.key) end)
+        f.tabs[p.key] = tab
+
+        local page = CreateFrame("Frame", nil, f)
+        page:SetPoint("TOPLEFT", SIDE + 16, -60)
+        page:SetSize(PAGE_W, BODY_H - 16)
+        page:Hide()
+        page.info = p
+        f.pages[p.key] = page
+    end
+
+    self.window = f
+    self:BuildActivities(f.pages.activities)
+    self:BuildStats(f.pages.stats)
+    self:BuildSettings(f.pages.settings)
+    f:SetScript("OnShow", function() HL:RefreshWindow() end)
+    self:ShowPage("activities")
+    return f
+end
+
+function HL:ShowPage(key)
+    local f = self.window
+    self.page = key
+    for k, page in pairs(f.pages) do
+        local on = k == key
+        page:SetShown(on)
+        local tab = f.tabs[k]
+        tab.bar:SetShown(on)
+        tab.hl:SetShown(on)
+        local c = on and C.text or C.muted
+        tab.text:SetTextColor(c[1], c[2], c[3])
+    end
+    local info = f.pages[key].info
+    self.ui.title:SetText(L[info.title])
+    self.ui.sub:SetText(L[info.sub])
+    self:RefreshWindow()
+end
+
+function HL:ToggleWindow()
+    local f = self:BuildWindow()
+    if f:IsShown() then f:Hide() else f:Show() end
+end
+
+function HL:RefreshWindow()
+    local f = self.window
+    if not (f and f:IsShown()) then return end
+    self.ui.version:SetText(self.version or "")
+    self.ui.status:SetText(self.db.record and "" or L["Recording paused"])
+    local page = f.pages[self.page]
+    if page and page.Refresh then page:Refresh() end
+end
+
+---------------------------------------------------------------------------
+-- Activities
+---------------------------------------------------------------------------
+local ROW_H, ROW_GAP = 60, 6
+
+local function ModesLine(a)
+    local parts = {}
+    for _, m in ipairs(HL.MODES) do
+        local y = a.modes and a.modes[m]
+        if y and y >= 1 then
+            parts[#parts + 1] = L[HL.MODE_NAMES[m]] .. " " .. HL.Distance(y)
+        end
+    end
+    return table.concat(parts, "   ")
+end
+
+local function NewRow(content)
+    local r = CreateFrame("Frame", nil, content)
+    r:SetSize(PAGE_W, ROW_H)
+    r.bg = T.Fill(r, C.card)
+    T.Border(r, C.line)
+    r.strip = r:CreateTexture(nil, "ARTWORK")
+    r.strip:SetPoint("TOPLEFT") r.strip:SetPoint("BOTTOMLEFT")
+    r.strip:SetWidth(3)
+    r.strip:SetColorTexture(unpack(C.accent))
+    r.name = T.Text(r, nil, 14)
+    r.name:SetPoint("TOPLEFT", 12, -8)
+    r.name:SetWidth(240)
+    r.name:SetWordWrap(false)
+    r.info = T.Text(r, nil, 12, C.muted)
+    r.info:SetPoint("TOPLEFT", 12, -26)
+    r.info:SetWidth(PAGE_W - 24)
+    r.info:SetWordWrap(false)
+    r.modes = T.Text(r, nil, 11, C.faint)
+    r.modes:SetPoint("TOPLEFT", 12, -42)
+    r.modes:SetWidth(PAGE_W - 24)
+    r.modes:SetWordWrap(false)
+    r.del = T.Button(r, "Delete", 62, 20)
+    r.del:SetPoint("TOPRIGHT", -8, -7)
+    r.del:SetDanger(true)
+    r.ren = T.Button(r, "Rename", 84, 20)
+    r.ren:SetPoint("RIGHT", r.del, "LEFT", -4, 0)
+    r.map = T.Button(r, "Map", 70, 20)
+    r.map:SetPoint("RIGHT", r.ren, "LEFT", -4, 0)
+    r.map:SetScript("OnClick", function() HL:ShowActivity(r.id) end)
+    r.ren:SetScript("OnClick", function()
+        local a = HL:FindActivity(r.id)
+        if a then
+            T.AskText(L["New name for the activity:"], HL:ActivityName(a), function(text)
+                HL:RenameActivity(r.id, text)
+            end)
+        end
+    end)
+    r.del:SetScript("OnClick", function()
+        local a = HL:FindActivity(r.id)
+        if a then
+            T.Confirm(string.format(L["Delete the activity \"%s\"?\nThe heatmap keeps it."], HL:ActivityName(a)),
+                function() HL:DeleteActivity(r.id) end)
+        end
+    end)
+    return r
+end
+
+local function FillRow(r, a, running)
+    r.id = a.id
+    r.name:SetText(HL:ActivityName(a))
+    local when = running and ("|cffff6a2b" .. L["Running now"] .. "|r") or HL.DateText(a.start)
+    r.info:SetText(string.format("%s   %s   %s", when, HL.Distance(a.yards), HL.Duration(a.moving)))
+    r.modes:SetText(ModesLine(a))
+    r.del:SetShown(not running)
+    r.strip:SetShown(HL.shownActivity == a.id)
+    r.bg:SetColorTexture(unpack(HL.shownActivity == a.id and C.cardHi or C.card))
+    r.map:SetLabel(HL.shownActivity == a.id and "Hide" or "Map")
+end
+
+function HL:BuildActivities(page)
+    local sf, content = T.Scroll(page, PAGE_W, BODY_H - 16)
+    sf:SetPoint("TOPLEFT")
+    local empty = T.Text(page, "No activities yet. Just start moving - Heatline records by itself.", 13, C.muted)
+    empty:SetPoint("TOPLEFT", 4, -6)
+    empty:SetWidth(PAGE_W - 8)
+    empty:SetJustifyH("LEFT")
+    local rows = {}
+    self.ui.activityRows = rows
+    self.ui.activityEmpty = empty
+    function page:Refresh()
+        local list = {}
+        if HL.char.current then list[1] = { HL.char.current, true } end
+        for _, a in ipairs(HL.char.activities) do list[#list + 1] = { a, false } end
+        for i, item in ipairs(list) do
+            local r = rows[i]
+            if not r then
+                r = NewRow(content)
+                r:SetPoint("TOPLEFT", 0, -(i - 1) * (ROW_H + ROW_GAP))
+                rows[i] = r
+            end
+            FillRow(r, item[1], item[2])
+            r:Show()
+        end
+        for i = #list + 1, #rows do rows[i]:Hide() end
+        content:SetHeight(math.max(1, #list * (ROW_H + ROW_GAP)))
+        empty:SetShown(#list == 0)
+    end
+end
+
+---------------------------------------------------------------------------
+-- Statistics
+---------------------------------------------------------------------------
+local DAYS = 14
+local TOP_ZONES = 6
+
+function HL:BuildStats(page)
+    local sf, content = T.Scroll(page, PAGE_W, BODY_H - 16)
+    sf:SetPoint("TOPLEFT")
+    local ui = {}
+    self.ui.stats = ui
+    local y = 0
+
+    -- totals
+    local tot = T.Card(content, "Totals", PAGE_W, 104)
+    tot:SetPoint("TOPLEFT", 0, y)
+    ui.distance = T.Text(tot, nil, 26)
+    ui.distance:SetPoint("TOPLEFT", 12, -30)
+    ui.distanceLabel = T.Text(tot, "Distance", 11, C.muted)
+    ui.distanceLabel:SetPoint("TOPLEFT", ui.distance, "BOTTOMLEFT", 0, -2)
+    ui.moving = T.Text(tot, nil, 26)
+    ui.moving:SetPoint("TOPLEFT", 200, -30)
+    local ml = T.Text(tot, "Time moving", 11, C.muted)
+    ml:SetPoint("TOPLEFT", ui.moving, "BOTTOMLEFT", 0, -2)
+    ui.count = T.Text(tot, nil, 12, C.muted)
+    ui.count:SetPoint("TOPRIGHT", -12, -10)
+    ui.count:SetJustifyH("RIGHT")
+    ui.modes = T.Text(tot, nil, 11, C.faint)
+    ui.modes:SetPoint("BOTTOMLEFT", 12, 10)
+    ui.modes:SetWidth(PAGE_W - 24)
+    y = y - 104 - 8
+
+    -- records
+    local rec = T.Card(content, "Records", PAGE_W, 96)
+    rec:SetPoint("TOPLEFT", 0, y)
+    ui.rec = {}
+    for i, label in ipairs({ "Longest activity", "Longest time", "Best day" }) do
+        local l = T.Text(rec, label, 13, C.muted)
+        l:SetPoint("TOPLEFT", 12, -30 - (i - 1) * 20)
+        local v = T.Text(rec, nil, 13)
+        v:SetPoint("TOPLEFT", 150, -30 - (i - 1) * 20)
+        v:SetWidth(PAGE_W - 162)
+        v:SetWordWrap(false)
+        ui.rec[i] = v
+    end
+    y = y - 96 - 8
+
+    -- last 14 days
+    local days = T.Card(content, "Last 14 days", PAGE_W, 140)
+    days:SetPoint("TOPLEFT", 0, y)
+    ui.week = T.Text(days, nil, 12, C.muted)
+    ui.week:SetPoint("TOPRIGHT", -12, -10)
+    ui.week:SetJustifyH("RIGHT")
+    ui.bars = {}
+    local barW = math.floor((PAGE_W - 24) / DAYS)
+    for i = 1, DAYS do
+        local bar = days:CreateTexture(nil, "ARTWORK")
+        bar:SetWidth(barW - 6)
+        bar:SetPoint("BOTTOMLEFT", 12 + (i - 1) * barW + 3, 26)
+        bar:SetColorTexture(unpack(C.accent))
+        local lab = T.Text(days, nil, 10, C.faint)
+        lab:SetPoint("TOP", bar, "BOTTOM", 0, -4)
+        lab:SetJustifyH("CENTER")
+        ui.bars[i] = { bar = bar, label = lab }
+    end
+    y = y - 140 - 8
+
+    -- top zones
+    local zh = 34 + TOP_ZONES * 22
+    local zones = T.Card(content, "Top zones", PAGE_W, zh)
+    zones:SetPoint("TOPLEFT", 0, y)
+    ui.zones = {}
+    for i = 1, TOP_ZONES do
+        local n = T.Text(zones, nil, 13)
+        n:SetPoint("TOPLEFT", 12, -30 - (i - 1) * 22)
+        n:SetWidth(180)
+        n:SetWordWrap(false)
+        local v = T.Text(zones, nil, 12, C.muted)
+        v:SetPoint("TOPRIGHT", -12, -31 - (i - 1) * 22)
+        v:SetJustifyH("RIGHT")
+        ui.zones[i] = { name = n, value = v }
+    end
+    ui.noZones = T.Text(zones, "No zones yet.", 13, C.muted)
+    ui.noZones:SetPoint("TOPLEFT", 12, -30)
+    y = y - zh
+    content:SetHeight(-y)
+
+    function page:Refresh()
+        local c = HL.char
+        local t = c.total
+        ui.distance:SetText(HL.Distance(t.yards))
+        ui.moving:SetText(HL.Duration(t.moving))
+        ui.count:SetText(string.format(L["Activities: %d"], HL:ActivityCount()))
+        local parts = {}
+        for _, m in ipairs(HL.MODES) do
+            local v = t.modes[m]
+            if v and v >= 1 then parts[#parts + 1] = L[HL.MODE_NAMES[m]] .. " " .. HL.Distance(v) end
+        end
+        ui.modes:SetText(table.concat(parts, "   "))
+
+        local r = c.records
+        local function Rec(rr, text)
+            if not rr then return L["none yet"] end
+            local a = rr.id and HL:FindActivity(rr.id)
+            local tail = a and ("  -  " .. HL:ActivityName(a)) or ("  -  " .. HL.DateText(rr.when or 0))
+            return text .. "|cff9aa0aa" .. tail .. "|r"
+        end
+        ui.rec[1]:SetText(Rec(r.yards, r.yards and HL.Distance(r.yards.v)))
+        ui.rec[2]:SetText(Rec(r.moving, r.moving and HL.Duration(r.moving.v)))
+        local bestKey, bestYards = HL:BestDay()
+        ui.rec[3]:SetText(bestKey and (HL.Distance(bestYards) .. "|cff9aa0aa  -  " .. HL.DayText(bestKey) .. "|r") or L["none yet"])
+
+        local list = HL:LastDays(DAYS)
+        local top = 1
+        for _, d in ipairs(list) do top = math.max(top, d.yards) end
+        for i, d in ipairs(list) do
+            local b = ui.bars[i]
+            b.bar:SetHeight(math.max(1, d.yards / top * 70))
+            b.bar:SetAlpha(d.yards > 0 and 1 or 0.25)
+            b.label:SetText(date("%d", d.t))
+        end
+        ui.week:SetText(string.format(L["This week: %s"], HL.Distance(HL:ThisWeek())))
+
+        local zl = HL:TopZones(TOP_ZONES)
+        for i, z in ipairs(ui.zones) do
+            local e = zl[i]
+            z.name:SetShown(e ~= nil)
+            z.value:SetShown(e ~= nil)
+            if e then
+                z.name:SetText(HL:MapName(e.mapID))
+                z.value:SetText(string.format(L["%s  -  %s explored"], HL.Distance(e.yards), HL.Percent(e.explored)))
+            end
+        end
+        ui.noZones:SetShown(#zl == 0)
+    end
+end
+
+---------------------------------------------------------------------------
+-- Settings
+---------------------------------------------------------------------------
+function HL:BuildSettings(page)
+    local sf, content = T.Scroll(page, PAGE_W, BODY_H - 16)
+    sf:SetPoint("TOPLEFT")
+    local ui = {}
+    self.ui.settings = ui
+    local y = 0
+    local function Set(key, redraw)
+        return function(v)
+            HL.db[key] = v
+            if redraw then HL:Changed() end
+        end
+    end
+
+    local rec = T.Card(content, "Recording", PAGE_W, 128)
+    rec:SetPoint("TOPLEFT", 0, y)
+    ui.record = T.Switch(rec, "Record where I go", function(on) HL:SetRecording(on) end)
+    ui.record:SetPoint("TOPLEFT", 12, -30)
+    ui.taxi = T.Switch(rec, "Count flight paths", Set("taxi"))
+    ui.taxi:SetPoint("TOPLEFT", 12, -54)
+    ui.idle = T.Slider(rec, "New activity after a break of", 2, 60, 1, " min", Set("idleMinutes"))
+    ui.idle:SetPoint("TOPLEFT", 12, -82)
+    ui.idle:SetWidth(PAGE_W - 24)
+    y = y - 128 - 8
+
+    local heat = T.Card(content, "Heatmap", PAGE_W, 214)
+    heat:SetPoint("TOPLEFT", 0, y)
+    ui.heat = T.Switch(heat, "Show the heatmap on the world map", function(on) HL:SetHeat(on) end)
+    ui.heat:SetPoint("TOPLEFT", 12, -30)
+    ui.alpha = T.Slider(heat, "Opacity", 10, 100, 5, "%", Set("alpha", true))
+    ui.alpha:SetPoint("TOPLEFT", 12, -58)
+    ui.alpha:SetWidth(PAGE_W - 24)
+    ui.dim = T.Slider(heat, "Darken the map", 0, 80, 5, "%", Set("dim", true))
+    ui.dim:SetPoint("TOPLEFT", 12, -98)
+    ui.dim:SetWidth(PAGE_W - 24)
+    ui.dot = T.Slider(heat, "Dot size", 3, 12, 1, " px", Set("dotPx", true))
+    ui.dot:SetPoint("TOPLEFT", 12, -138)
+    ui.dot:SetWidth(PAGE_W - 24)
+    local pl = T.Text(heat, "Colours", 13)
+    pl:SetPoint("TOPLEFT", 12, -186)
+    ui.palettes = {}
+    local px = 120
+    for _, key in ipairs(HL.PALETTE_ORDER) do
+        local b = T.Button(heat, HL.PALETTES[key].name, 80, 22)
+        b:SetPoint("TOPLEFT", px, -182)
+        b:SetScript("OnClick", function() HL.db.palette = key HL:Changed() end)
+        -- a strip of the colours under the name
+        for s = 0, 7 do
+            local sw = b:CreateTexture(nil, "ARTWORK")
+            sw:SetSize(8, 3)
+            sw:SetPoint("BOTTOMLEFT", 8 + s * 8, 2)
+            sw:SetColorTexture(HL.PaletteColor(key, s / 7))
+        end
+        ui.palettes[key] = b
+        px = px + 86
+    end
+    y = y - 214 - 8
+
+    local more = T.Card(content, "More", PAGE_W, 92)
+    more:SetPoint("TOPLEFT", 0, y)
+    ui.minimap = T.Switch(more, "Minimap button", function(on) HL.db.minimap = on HL:UpdateMinimapButton() end)
+    ui.minimap:SetPoint("TOPLEFT", 12, -30)
+    ui.clearZone = T.Button(more, "Clear this zone", 150, 22)
+    ui.clearZone:SetPoint("TOPLEFT", 12, -60)
+    ui.clearZone:SetDanger(true)
+    ui.clearZone:SetScript("OnClick", function()
+        local mapID = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
+        if mapID then
+            T.Confirm(string.format(L["Clear the heatmap of %s?"], HL:MapName(mapID)), function() HL:ClearZone(mapID) end)
+        end
+    end)
+    ui.clearAll = T.Button(more, "Clear everything", 150, 22)
+    ui.clearAll:SetPoint("LEFT", ui.clearZone, "RIGHT", 8, 0)
+    ui.clearAll:SetDanger(true)
+    ui.clearAll:SetScript("OnClick", function()
+        T.Confirm(L["Delete all heatmaps, activities and statistics of this character?"], function() HL:ClearAll() end)
+    end)
+    y = y - 92
+    content:SetHeight(-y)
+
+    function page:Refresh()
+        local db = HL.db
+        ui.record:SetOn(db.record)
+        ui.taxi:SetOn(db.taxi)
+        ui.idle:SetValue(db.idleMinutes)
+        ui.heat:SetOn(db.heat)
+        ui.alpha:SetValue(db.alpha)
+        ui.dim:SetValue(db.dim)
+        ui.dot:SetValue(db.dotPx)
+        for key, b in pairs(ui.palettes) do b:SetPrimary(db.palette == key) end
+        ui.minimap:SetOn(db.minimap)
+    end
+end
+
+---------------------------------------------------------------------------
+-- Minimap button: left-click the window, right-click the heatmap, drag to move
+---------------------------------------------------------------------------
+function HL:SetupMinimapButton()
+    if self.minimapButton or not Minimap then return end
+    local b = CreateFrame("Button", "HeatlineMinimapButton", Minimap)
+    b:SetSize(31, 31)
+    b:SetFrameStrata("MEDIUM")
+    b:SetFrameLevel(8)
+    b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    b:RegisterForDrag("LeftButton")
+    local bg = b:CreateTexture(nil, "BACKGROUND")
+    bg:SetSize(20, 20)
+    bg:SetPoint("CENTER")
+    bg:SetTexture("Interface\\Minimap\\UI-Minimap-Background")
+    local icon = b:CreateTexture(nil, "ARTWORK")
+    icon:SetSize(18, 18)
+    icon:SetPoint("CENTER")
+    icon:SetTexture(T.LOGO)
+    b.icon = icon
+    local border = b:CreateTexture(nil, "OVERLAY")
+    border:SetSize(53, 53)
+    border:SetPoint("TOPLEFT")
+    border:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
+    b:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
+    b:SetScript("OnClick", function(_, button)
+        if button == "RightButton" then HL:SetHeat(not HL.db.heat) else HL:ToggleWindow() end
+    end)
+    b:SetScript("OnDragStart", function(self)
+        self:SetScript("OnUpdate", function()
+            local mx, my = Minimap:GetCenter()
+            local px, py = GetCursorPosition()
+            local scale = Minimap:GetEffectiveScale()
+            HL.db.minimapAngle = math.deg(math.atan2(py / scale - my, px / scale - mx))
+            HL:PlaceMinimapButton()
+        end)
+    end)
+    b:SetScript("OnDragStop", function(self) self:SetScript("OnUpdate", nil) end)
+    b:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+        GameTooltip:AddLine("Heatline")
+        GameTooltip:AddLine(L["Left-click: window"], 1, 1, 1)
+        GameTooltip:AddLine(L["Right-click: heatmap on/off"], 1, 1, 1)
+        GameTooltip:AddLine(L["Drag: move"], 1, 1, 1)
+        GameTooltip:Show()
+    end)
+    b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    self.minimapButton = b
+    self:UpdateMinimapButton()
+end
+
+function HL:PlaceMinimapButton()
+    local b = self.minimapButton
+    if not b then return end
+    local a = math.rad(self.db.minimapAngle or 215)
+    local r = (Minimap:GetWidth() or 140) / 2 + 10
+    b:ClearAllPoints()
+    b:SetPoint("CENTER", Minimap, "CENTER", math.cos(a) * r, math.sin(a) * r)
+end
+
+function HL:UpdateMinimapButton()
+    local b = self.minimapButton
+    if not b then return end
+    b:SetShown(self.db.minimap)
+    b.icon:SetDesaturated(not self.db.heat)
+    self:PlaceMinimapButton()
+end

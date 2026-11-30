@@ -1,0 +1,216 @@
+-- Heatline: recording. Once a second it reads where you are; when you've
+-- moved, the way since the last reading goes into the heat grid of that map,
+-- the statistics and the activity under way.
+local _, ns = ...
+local HL = ns.HL
+local Grid = ns.Grid
+local Num = HL.Num
+
+local sqrt, max, min, floor = math.sqrt, math.max, math.min, math.floor
+
+local R = {}
+ns.Recorder = R
+HL.Recorder = R
+
+R.INTERVAL = 1        -- seconds between readings
+R.MOVE_MIN = 0.8      -- yards; less between two readings is standing still
+R.MAX_SPEED = 80      -- yards/s; faster is a port, hearthstone, death or loading screen
+R.JUMP_MIN = 60       -- yards; jumps shorter than this always count as moving
+R.TRACK_YARDS = 12    -- an activity's track keeps a point every this many yards
+R.MIN_ACTIVITY = 50   -- yards; shorter activities are dropped
+
+local function Round(v) return floor(v * 10000 + 0.5) / 10000 end
+
+-- Where you are: map, x, y (0-1), or nothing (instances, loading screens,
+-- secret values)
+function R:Position()
+    if not (C_Map and C_Map.GetBestMapForUnit) then return end
+    local ok, mapID = pcall(C_Map.GetBestMapForUnit, "player")
+    if not ok or not Num(mapID) then return end
+    local ok2, pos = pcall(C_Map.GetPlayerMapPosition, mapID, "player")
+    if not ok2 or type(pos) ~= "table" then return end
+    local ok3, x, y = pcall(pos.GetXY, pos)
+    if not ok3 or not Num(x) or not Num(y) then return end
+    if x < 0 or x > 1 or y < 0 or y > 1 or (x == 0 and y == 0) then return end
+    return mapID, x, y
+end
+
+function R:Mode()
+    if UnitOnTaxi and UnitOnTaxi("player") then return "taxi" end
+    if IsSwimming and IsSwimming() then return "swim" end
+    if IsFlying and IsFlying() then return "fly" end
+    if IsMounted and IsMounted() then return "mount" end
+    return "foot"
+end
+
+function R:Start()
+    self:Reset()
+    -- an activity from last time that has been idle for long enough is over
+    self:CheckIdle(time())
+    if C_Timer and C_Timer.NewTicker and not self.ticker then
+        self.ticker = C_Timer.NewTicker(self.INTERVAL, function() R:Tick() end)
+    end
+end
+
+function R:Reset()
+    self.last = nil
+    self.cells = {}
+    self.newSeg = true
+end
+
+-- Loses the thread: the next reading starts afresh (no line across a port)
+function R:Break()
+    self:CloseSegment()
+    self.last = nil
+    self.cells = {}
+    self.newSeg = true
+end
+
+function R:Logout()
+    self:CloseSegment()
+end
+
+function R:Tick(now, clock)
+    now = now or GetTime()
+    clock = clock or time()
+    local db = HL.db
+    if not db then return end
+    self:CheckIdle(clock)
+    if not db.record then self.last = nil return end
+    local mapID, x, y = self:Position()
+    if not mapID then self:Break() return end
+    local mode = self:Mode()
+    if mode == "taxi" and not db.taxi then self:Break() return end
+
+    local last = self.last
+    if not last or last.map ~= mapID then
+        self:Break()
+        self.last = { map = mapID, x = x, y = y, t = now }
+        return
+    end
+    local w, h = HL:MapYards(mapID)
+    local dx, dy = (x - last.x) * w, (y - last.y) * h
+    local d = sqrt(dx * dx + dy * dy)
+    local dt = now - last.t
+    if d < self.MOVE_MIN then
+        last.t = now
+        return
+    end
+    if d > max(self.JUMP_MIN, dt * self.MAX_SPEED) then
+        self:Break()
+        self.last = { map = mapID, x = x, y = y, t = now }
+        return
+    end
+    self:Moved(mapID, last.x, last.y, x, y, d, min(dt, self.INTERVAL * 3), mode, clock)
+    self.last = { map = mapID, x = x, y = y, t = now }
+end
+
+-- Counts the way from (x1, y1) to (x2, y2) on mapID: d yards in dt seconds
+function R:Moved(mapID, x1, y1, x2, y2, d, dt, mode, clock)
+    local c = HL.char
+    local e = HL:MapEntry(mapID)
+    if mode ~= "taxi" then
+        self.cells[mapID] = Grid.Mark(e, x1, y1, x2, y2, self.cells[mapID])
+    end
+    e.yards = e.yards + d
+    e.seconds = e.seconds + dt
+
+    local t = c.total
+    t.yards = t.yards + d
+    t.moving = t.moving + dt
+    t.modes[mode] = (t.modes[mode] or 0) + d
+    local day = HL.DayKey(clock)
+    c.days[day] = (c.days[day] or 0) + d
+
+    local a = self:Activity(clock)
+    a.yards = a.yards + d
+    a.moving = a.moving + dt
+    a.modes[mode] = (a.modes[mode] or 0) + d
+    a.zones[mapID] = (a.zones[mapID] or 0) + d
+    a.stop = clock
+    a.lastMove = clock
+    self:Track(a, mapID, x1, y1, x2, y2)
+    HL.dirty = true
+end
+
+-- The activity under way, or a new one
+function R:Activity(clock)
+    local c = HL.char
+    local a = c.current
+    if not a then
+        a = { id = c.nextID, start = clock, stop = clock, lastMove = clock, yards = 0, moving = 0,
+            modes = {}, zones = {}, segs = {} }
+        c.nextID = c.nextID + 1
+        c.current = a
+        self.newSeg = true
+    end
+    return a
+end
+
+-- An activity's track: segments { map = mapID, p = { x1, y1, x2, y2, ... } }
+-- with a point every TRACK_YARDS; `tail` is the newest position not kept yet
+function R:Track(a, mapID, x1, y1, x2, y2)
+    local seg = a.segs[#a.segs]
+    if self.newSeg or not seg or seg.map ~= mapID then
+        seg = { map = mapID, p = { Round(x1), Round(y1) } }
+        a.segs[#a.segs + 1] = seg
+        self.newSeg = false
+    end
+    local p = seg.p
+    local w, h = HL:MapYards(mapID)
+    local lx, ly = p[#p - 1], p[#p]
+    local dx, dy = (x2 - lx) * w, (y2 - ly) * h
+    if dx * dx + dy * dy >= self.TRACK_YARDS * self.TRACK_YARDS then
+        p[#p + 1], p[#p + 2] = Round(x2), Round(y2)
+        self.tail = nil
+    else
+        self.tail = { seg = seg, x = Round(x2), y = Round(y2) }
+    end
+end
+
+-- Keeps the newest position at the end of the track
+function R:CloseSegment()
+    local tail = self.tail
+    if tail then
+        local p = tail.seg.p
+        if p[#p - 1] ~= tail.x or p[#p] ~= tail.y then
+            p[#p + 1], p[#p + 2] = tail.x, tail.y
+        end
+        self.tail = nil
+    end
+end
+
+-- Ends the activity under way after a long enough break
+function R:CheckIdle(clock)
+    local a = HL.char and HL.char.current
+    if a and clock - (a.lastMove or a.stop or clock) > HL.db.idleMinutes * 60 then
+        self:Finish()
+    end
+end
+
+function R:Finish()
+    local c = HL.char
+    local a = c.current
+    if not a then return end
+    self:CloseSegment()
+    c.current = nil
+    self.newSeg = true
+    -- drop segments with a single point
+    for i = #a.segs, 1, -1 do
+        if #a.segs[i].p < 4 then table.remove(a.segs, i) end
+    end
+    if a.yards < self.MIN_ACTIVITY then
+        if HL.shownActivity == a.id then HL.shownActivity = nil end
+        HL:Changed()
+        return
+    end
+    table.insert(c.activities, 1, a)
+    while #c.activities > HL.MAX_ACTIVITIES do
+        local gone = table.remove(c.activities)
+        if HL.shownActivity == gone.id then HL.shownActivity = nil end
+    end
+    local r = c.records
+    if not r.yards or a.yards > r.yards.v then r.yards = { v = a.yards, id = a.id, when = a.start } end
+    if not r.moving or a.moving > r.moving.v then r.moving = { v = a.moving, id = a.id, when = a.start } end
+    HL:Changed()
+end

@@ -1,0 +1,23 @@
+## Interface: 16001
+## Title: |cffff6a2bHeatline|r
+## Notes: Your own heatmap: everywhere your character has been, like Strava. With activities and statistics.
+## Notes-deDE: Deine persönliche Heatmap: überall, wo dein Charakter unterwegs war, wie bei Strava. Mit Aktivitäten und Statistik.
+## Author: Drakner-chio
+## Version: @project-version@
+## IconTexture: Interface\AddOns\Heatline\media\Logo
+## SavedVariables: HeatlineDB
+## SavedVariablesPerCharacter: HeatlineCharDB
+## X-License: MIT
+## X-Website: https://github.com/Drakner-chio/Heatline
+## X-Category: Map
+
+Locale.lua
+Locale_deDE.lua
+Grid.lua
+Core.lua
+Recorder.lua
+Stats.lua
+Map.lua
+Map.xml
+Theme.lua
+Window.lua

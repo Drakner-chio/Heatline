@@ -1,0 +1,78 @@
+name: Release
+
+# Two ways to release:
+# 1. One click: Actions -> Release -> "Run workflow", enter a version like
+#    0.2.0-beta2. The workflow creates the tag itself.
+# 2. Push a tag like v0.2.0 yourself.
+# Versions containing "beta" or "alpha" are uploaded to CurseForge as test
+# versions, everything else as a normal release.
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version, e.g. 0.2.0 or 0.2.0-beta2 (beta/alpha = test version)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      CF_API_KEY: ${{ secrets.CF_API_KEY }}
+      WAGO_API_TOKEN: ${{ secrets.WAGO_API_TOKEN }}
+      GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install Lua 5.1
+        run: sudo apt-get update -q && sudo apt-get install -y -q lua5.1
+
+      - name: Run tests
+        run: lua5.1 tests/run.lua
+
+      - name: Create tag
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          v="${VERSION#v}"
+          if ! [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta)[0-9]*)?$ ]]; then
+            echo "::error::Invalid version '$VERSION'. Use e.g. 0.2.0 or 0.2.0-beta2"
+            exit 1
+          fi
+          tag="v$v"
+          if git rev-parse -q --verify "refs/tags/$v" >/dev/null; then
+            echo "::error::Version $v already exists. Pick the next number."
+            exit 1
+          fi
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            # A run that broke off after creating the tag: reuse it if it is this commit
+            if [[ "$(git rev-list -n 1 "$tag")" == "$(git rev-parse HEAD)" ]]; then
+              echo "Tag $tag already points to this commit, reusing it"
+              git checkout -q "$tag"
+              exit 0
+            fi
+            echo "::error::Version $tag already exists. Pick the next number."
+            exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$tag" -m "$tag"
+          git push origin "$tag"
+          git checkout -q "$tag"
+          echo "Created tag $tag"
+
+      # No libraries, so the packager needs no downloads and
+      # nothing else has to be installed (no subversion).
+      - uses: BigWigsMods/packager@v2
+        with:
+          pandoc: false   # only needed for WoWInterface uploads
