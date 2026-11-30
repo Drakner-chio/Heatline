@@ -178,7 +178,7 @@ function HL.DayKey(t)
 end
 
 ---------------------------------------------------------------------------
--- Activity names, like Strava: time of day, walk or ride, main zone
+-- Activity names: time of day, walk or ride, main zone
 ---------------------------------------------------------------------------
 local PARTS = {
     { 5, "Morning" }, { 11, "Midday" }, { 14, "Afternoon" }, { 18, "Evening" }, { 22, "Night" },

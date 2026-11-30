@@ -1,6 +1,6 @@
 ![Heatline – everywhere you've been, glowing](https://raw.githubusercontent.com/Drakner-chio/Heatline/main/docs/images/heatline-1.jpg)
 
-## Your own heatmap, like Strava
+## Your own heatmap
 
 **Heatline** quietly records where your character goes and draws it on the world map. The roads you ride every day glow hot, the corner you found once stays a faint ember – and after a few evenings you see your own Azeroth take shape.
 

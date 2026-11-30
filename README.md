@@ -1,8 +1,8 @@
 # Heatline
 
-**Your own heatmap for World of Warcraft: Forever** – everywhere your character has been, drawn on the world map, like Strava. With activities and statistics.
+**Your own heatmap for World of Warcraft: Forever** – everywhere your character has been, drawn on the world map. With activities and statistics.
 
-**Deine persönliche Heatmap für World of Warcraft: Forever** – überall, wo dein Charakter unterwegs war, auf der Weltkarte, wie bei Strava. Mit Aktivitäten und Statistik.
+**Deine persönliche Heatmap für World of Warcraft: Forever** – überall, wo dein Charakter unterwegs war, auf der Weltkarte. Mit Aktivitäten und Statistik.
 
 ![Heatline](media/icon-400.png)
 

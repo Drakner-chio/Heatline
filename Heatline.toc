@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: |cffff6a2bHeatline|r
-## Notes: Your own heatmap: everywhere your character has been, like Strava. With activities and statistics.
-## Notes-deDE: Deine persönliche Heatmap: überall, wo dein Charakter unterwegs war, wie bei Strava. Mit Aktivitäten und Statistik.
+## Notes: Your own heatmap: everywhere your character has been, on the world map. With activities and statistics.
+## Notes-deDE: Deine persönliche Heatmap: überall, wo dein Charakter unterwegs war, auf der Weltkarte. Mit Aktivitäten und Statistik.
 ## Author: Drakner-chio
 ## Version: @project-version@
 ## IconTexture: Interface\AddOns\Heatline\media\Logo
