@@ -10,12 +10,26 @@ _G.Heatline = HL
 
 HL.ACCENT = { 1, 0.416, 0.169 }   -- ff6a2b
 HL.MAX_ACTIVITIES = 300
+HL.dataVersion = 0   -- goes up with every change to the recorded data
+
+-- Heatmap filters, in the order the buttons go through them
+HL.RANGES = { "all", "30d", "7d", "today" }
+HL.RANGE_NAMES = { all = "All time", ["30d"] = "30 days", ["7d"] = "7 days", today = "Today" }
+HL.FILTER_MODES = { "all", "foot", "mount", "swim", "fly" }
+HL.FILTER_MODE_NAMES = { all = "All travel", foot = "On foot", mount = "Mounted", swim = "Swimming", fly = "Flying" }
+
+local function IsIn(list, v)
+    for _, x in ipairs(list) do if x == v then return true end end
+end
 
 -- Account-wide settings (HeatlineDB)
 HL.DEFAULTS = {
     record = true,      -- record where you go
     taxi = false,       -- count flight paths
     idleMinutes = 10,   -- a break this long ends an activity
+    autoActivities = true, -- activities start and end by themselves
+    filterRange = "all",   -- heatmap: all, 30d, 7d, today
+    filterMode = "all",    -- heatmap: all, foot, mount, swim, fly
     heat = true,        -- heatmap on the world map
     alpha = 85,         -- heatmap opacity, percent
     dim = 30,           -- darken the map under the heatmap, percent
@@ -51,6 +65,8 @@ function HL:LoadSettings()
         if type(db[k]) ~= type(v) then db[k] = v end
     end
     if not self.PALETTES or not self.PALETTES[db.palette] then db.palette = self.DEFAULTS.palette end
+    if not IsIn(self.RANGES, db.filterRange) then db.filterRange = "all" end
+    if not IsIn(self.FILTER_MODES, db.filterMode) then db.filterMode = "all" end
     self.db = db
 
     if type(HeatlineCharDB) ~= "table" then HeatlineCharDB = NewChar() end
@@ -244,6 +260,7 @@ end
 -- Changes: redraw what's open
 ---------------------------------------------------------------------------
 function HL:Changed()
+    self.dataVersion = self.dataVersion + 1
     if self.RedrawMap then self:RedrawMap() end
     if self.RefreshWindow then self:RefreshWindow() end
     if self.UpdateMinimapButton then self:UpdateMinimapButton() end
@@ -258,6 +275,35 @@ function HL:SetRecording(on)
     if not on and self.Recorder then self.Recorder:Break() end
     self:Print(on and L["Recording on."] or L["Recording off."])
     self:Changed()
+end
+
+-- Heatmap filters: step = 1 next, -1 previous
+function HL:CycleFilter(which, step)
+    local list = which == "range" and self.RANGES or self.FILTER_MODES
+    local key = which == "range" and "filterRange" or "filterMode"
+    local i = 1
+    for n, v in ipairs(list) do if v == self.db[key] then i = n end end
+    i = (i - 1 + (step or 1)) % #list + 1
+    self.db[key] = list[i]
+    self:Changed()
+end
+
+function HL:SetFilter(which, value)
+    self.db[which == "range" and "filterRange" or "filterMode"] = value
+    self:Changed()
+end
+
+-- Activities by hand (key bindings and /heat)
+function HL:StartStop()
+    if self.char.current then self.Recorder:StopActivity() else self.Recorder:StartActivity() end
+end
+
+function HL:TogglePause()
+    if not self.char.current then
+        self:Print(L["No activity under way."])
+        return
+    end
+    self.Recorder:TogglePause()
 end
 
 function HL:SetHeat(on)
@@ -277,14 +323,27 @@ function HL:Slash(msg)
         self:SetRecording(not self.db.record)
     elseif msg == "map" or msg == "heat" then
         self:SetHeat(not self.db.heat)
+    elseif msg == "start" then
+        self.Recorder:StartActivity()
+    elseif msg == "stop" then
+        if self.char.current then self.Recorder:StopActivity() else self:Print(L["No activity under way."]) end
+    elseif msg == "pause" then
+        self:TogglePause()
     elseif msg == "stats" then
         local t = self.char.total
         self:Print(string.format(L["%s in total, %s moving, %d activities."],
             HL.Distance(t.yards), HL.Duration(t.moving), #self.char.activities))
     else
-        self:Print(L["Commands: /heat (window), /heat rec (recording on/off), /heat map (heatmap on/off), /heat stats"])
+        self:Print(L["Commands: /heat (window), /heat start, /heat stop, /heat pause, /heat rec (recording on/off), /heat map (heatmap on/off), /heat stats"])
     end
 end
+
+-- Key bindings (Bindings.xml)
+BINDING_HEADER_HEATLINE = "Heatline"
+BINDING_NAME_HEATLINE_STARTSTOP = L["Start / stop activity"]
+BINDING_NAME_HEATLINE_PAUSE = L["Pause / carry on activity"]
+BINDING_NAME_HEATLINE_HEAT = L["Heatmap on/off"]
+BINDING_NAME_HEATLINE_WINDOW = L["Open the window"]
 
 SLASH_HEATLINE1 = "/heat"
 SLASH_HEATLINE2 = "/heatline"

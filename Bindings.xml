@@ -1,0 +1,6 @@
+<Bindings>
+	<Binding name="HEATLINE_STARTSTOP" header="HEATLINE" category="ADDONS">Heatline:StartStop()</Binding>
+	<Binding name="HEATLINE_PAUSE" category="ADDONS">Heatline:TogglePause()</Binding>
+	<Binding name="HEATLINE_HEAT" category="ADDONS">Heatline:SetHeat(not Heatline.db.heat)</Binding>
+	<Binding name="HEATLINE_WINDOW" category="ADDONS">Heatline:ToggleWindow()</Binding>
+</Bindings>

@@ -419,6 +419,200 @@ Tick() Walk(3, 7)
 Eq(HL.char.total.yards, before, "nothing recorded from secret positions")
 issecretvalue = nil
 
+---------------------------------------------------------------------------
+-- 0.2: ways of travel, filters, activities by hand (fresh data)
+HL:ClearAll()
+c = HL.char
+CLOCK = CLOCK + 86400
+
+Step("grids per way of travel")
+POS.map, POS.x, POS.y = 1, 0.5, 0.5
+Tick()
+Walk(10, 7)                 -- 70 yards on foot
+PLAYER.mounted = true
+Walk(10, 0, 14)             -- 140 yards mounted, north-south
+PLAYER.mounted = false
+local e1 = c.maps[1]
+True(e1.byMode and e1.byMode.foot and e1.byMode.foot.n > 0, "foot grid")
+True(e1.byMode.mount and e1.byMode.mount.n > 0, "mount grid")
+Eq(e1.byMode.foot.cols, e1.cols, "same cells as the map grid")
+local segs = c.current.segs
+Eq(segs[#segs].mode, "mount", "segment knows its way of travel")
+Eq(segs[#segs - 1].mode, "foot", "new segment when you mount up")
+PLAYER.taxi = true HL.db.taxi = true
+Walk(1, 0, 0) Walk(3, 0, 30)
+PLAYER.taxi = false HL.db.taxi = false
+Eq(e1.byMode.taxi, nil, "no heat for flight paths")
+
+Step("filter: way of travel")
+WorldMapFrame:Show()
+WorldMapFrame.__mapID = 1
+HL.db.filterRange, HL.db.filterMode = "all", "all"
+HL:RedrawMap()
+local allDots = HL.Provider.pin.heat.used
+True(allDots > 0, "all")
+HL:SetFilter("mode", "mount")
+True(HL:HeatGrids()[1] == e1.byMode.mount, "mounted grid")
+local mountDots = HL.Provider.pin.heat.used
+True(mountDots > 0 and mountDots < allDots, "fewer dots mounted only")
+HL:SetFilter("mode", "swim")
+Eq(HL.Provider.pin.heat.used, 0, "never swam")
+HL:SetFilter("mode", "all")
+
+Step("filter: time range")
+HL:SetFilter("range", "7d")
+local g7 = HL:HeatGrids()[1]
+True(g7 and g7.n > 0, "this week's activity drawn from its track")
+True(HL:HeatGrids() == HL:HeatGrids(), "kept until something changes")
+Walk(2, 7)
+True(HL:HeatGrids()[1].n >= g7.n, "redrawn after moving")
+HL:SetFilter("range", "today")
+True(HL:HeatGrids()[1], "today")
+HL:SetFilter("mode", "foot")
+local gf = HL:HeatGrids()[1]
+HL:SetFilter("mode", "all")
+local nAll = HL:HeatGrids()[1].n
+HL:SetFilter("mode", "foot")
+True(gf and gf.n > 0 and gf.n < nAll, "today on foot only")
+HL:SetFilter("mode", "all")
+-- a week later this activity is out of range
+CLOCK = CLOCK + 8 * 86400
+NOW = NOW + 10
+HL:SetFilter("range", "7d")
+Eq(next(HL:HeatGrids()), nil, "nothing in the last 7 days")
+HL:RedrawMap()
+Eq(HL.Provider.pin.heat.used, 0, "no dots")
+True(not HL.Provider.pin.dim:IsShown(), "no darkening without dots")
+HL:SetFilter("range", "30d")
+True(HL:HeatGrids()[1], "still in the last 30 days")
+HL:SetFilter("range", "all")
+True(HL:HeatGrids() == c.maps, "no filter: the saved grids")
+Eq(HL:RangeStart("all"), nil)
+local midnight = HL:RangeStart("today", CLOCK)
+Eq(os.date("%H:%M:%S", midnight), "00:00:00", "today starts at midnight")
+
+Step("filter buttons on the map")
+HL:UpdateMapButton()
+Eq(HL.rangeButton.label:GetText(), "All time")
+HL.rangeButton:Click("LeftButton")
+Eq(HL.db.filterRange, "30d", "next")
+Eq(HL.rangeButton.label:GetText(), "30 days")
+True(HL.rangeButton.primary, "highlighted while filtering")
+HL.rangeButton:Click("RightButton")
+HL.rangeButton:Click("RightButton")
+Eq(HL.db.filterRange, "today", "back wraps around")
+HL.modeButton:Click("LeftButton")
+Eq(HL.db.filterMode, "foot")
+HL:SetFilter("range", "all") HL:SetFilter("mode", "all")
+HL.db.heat = false HL:UpdateMapButton()
+True(not HL.rangeButton:IsShown(), "hidden with the heatmap off")
+HL.db.heat = true HL:UpdateMapButton()
+
+Step("activities by hand")
+if c.current then R:StopActivity() end
+local saved = #c.activities
+local a2 = R:StartActivity()
+True(c.current == a2 and a2.manual, "started by hand")
+True(LOG[#LOG]:find("started"), "says so")
+Tick()
+Walk(10, 7)
+Near(a2.yards, 70, 0.01, "counts")
+CLOCK = CLOCK + 3600
+Tick()
+True(c.current == a2, "a break doesn't end it")
+HL:TogglePause()
+True(a2.paused, "paused")
+before = c.total.yards
+Tick() Walk(10, 7)
+Near(a2.yards, 70, 0.01, "nothing while paused")
+Near(c.total.yards, before + 70, 0.01, "statistics go on")
+local nsegs = #a2.segs
+HL:TogglePause()
+True(not a2.paused, "carries on")
+Walk(5, 7)
+Near(a2.yards, 105, 0.01, "counts again")
+True(#a2.segs > nsegs, "no line across the pause")
+HL:StartStop()
+Eq(c.current, nil, "stopped")
+Eq(c.activities[1], a2, "saved")
+Eq(#c.activities, saved + 1)
+True(LOG[#LOG]:find("saved"), "says so")
+R:StartActivity()
+Walk(1, 7)
+Eq(R:StopActivity(), false, "7 yards: too short")
+True(LOG[#LOG]:find("too short"), "says so")
+HL:TogglePause()
+True(LOG[#LOG]:find("No activity"), "nothing to pause")
+R:StartActivity()
+Walk(10, 7)
+R:StartActivity()
+Eq(c.activities[1].yards > 60, true, "starting again saves the one under way")
+
+Step("activities only by hand")
+R:StopActivity()
+HL.db.autoActivities = false
+Tick() Walk(10, 7)
+Eq(c.current, nil, "moving starts nothing")
+SlashCmdList.HEATLINE("start")
+True(c.current, "/heat start")
+SlashCmdList.HEATLINE("pause")
+True(c.current.paused, "/heat pause")
+SlashCmdList.HEATLINE("pause")
+SlashCmdList.HEATLINE("stop")
+Eq(c.current, nil, "/heat stop")
+SlashCmdList.HEATLINE("stop")
+True(LOG[#LOG]:find("No activity"), "nothing to stop")
+HL.db.autoActivities = true
+Tick() Walk(3, 7)
+True(c.current and not c.current.manual, "automatic again")
+
+Step("window: start, stop, pause and filters")
+R:StopActivity()
+HL:BuildWindow():Show()
+HL:ShowPage("activities")
+local ss, ps = HL.ui.startStop, HL.ui.pause
+Eq(ss.label:GetText(), "Start")
+True(not ps:IsShown(), "no pause without an activity")
+ss:Click()
+True(c.current and c.current.manual, "Start")
+Eq(ss.label:GetText(), "Stop")
+True(ps:IsShown())
+ps:Click()
+True(c.current.paused, "Pause")
+Eq(ps.label:GetText(), "Carry on")
+True(HL.ui.activityState:GetText():find("Paused"), "state shows it")
+True(HL.ui.activityRows[1].info:GetText():find("Paused"), "row shows it")
+ps:Click()
+Tick() Walk(10, 7)
+ss:Click()
+Eq(c.current, nil, "Stop")
+HL:ShowPage("settings")
+s = HL.ui.settings
+s.auto:Click()
+Eq(HL.db.autoActivities, false, "switch")
+s.auto:Click()
+s.filters.range["7d"]:Click()
+Eq(HL.db.filterRange, "7d")
+True(s.filters.range["7d"].primary and not s.filters.range.all.primary, "chosen one highlighted")
+s.filters.mode.mount:Click()
+Eq(HL.db.filterMode, "mount")
+HL:SetFilter("range", "all") HL:SetFilter("mode", "all")
+True(BINDING_NAME_HEATLINE_STARTSTOP and BINDING_HEADER_HEATLINE, "key bindings")
+
+Step("old saved data without ways of travel")
+c.maps[2] = { cols = 125, rows = 125, cells = { [5] = 3 }, n = 1, yards = 10, seconds = 5 }
+c.activities[#c.activities + 1] = { id = 999, start = CLOCK, stop = CLOCK, yards = 100, moving = 10, modes = {}, zones = { [2] = 100 },
+    segs = { { map = 2, p = { 0.1, 0.1, 0.2, 0.1 } } } }
+HL:SetFilter("mode", "foot")
+Eq(HL:HeatGrids()[2], nil, "old grid has no ways of travel")
+HL:SetFilter("mode", "all") HL:SetFilter("range", "7d")
+True(HL:HeatGrids()[2], "old track without a way of travel shows under all")
+HL:SetFilter("range", "all")
+HeatlineDB.filterRange, HeatlineDB.filterMode = "forever", 3
+HL:LoadSettings()
+Eq(HL.db.filterRange, "all", "bad range repaired")
+Eq(HL.db.filterMode, "all", "bad mode repaired")
+
 Step("clearing")
 HL.char.maps[1] = HL.char.maps[1] or Grid.New(2000, 1000)
 HL:ClearZone(1)

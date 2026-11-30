@@ -26,6 +26,17 @@ function G.New(w, h)
     return { cols = cols, rows = rows, cells = {}, n = 0, yards = 0, seconds = 0 }
 end
 
+-- The grid of one way of travel on a map grid (same cells), made on first use
+function G.ModeGrid(grid, mode)
+    grid.byMode = grid.byMode or {}
+    local g = grid.byMode[mode]
+    if not g then
+        g = { cols = grid.cols, rows = grid.rows, cells = {}, n = 0 }
+        grid.byMode[mode] = g
+    end
+    return g
+end
+
 -- Cell index (0-based, row by row) of a map position 0-1
 function G.Cell(grid, x, y)
     local c = floor(x * grid.cols)

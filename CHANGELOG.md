@@ -1,5 +1,11 @@
 # Heatline
 
+## 0.2.0
+
+- **Heatmap filters:** time range (all time, 30 days, 7 days, today) and way of travel (on foot, mounted, swimming, flying). Two buttons beside the heatmap button on the world map (left-click next, right-click back), and in the settings. Filtering by way of travel over all time uses what's recorded from this version on; time ranges work with your saved activities.
+- **Activities by hand:** start, stop and pause in the window (Activities), with `/heat start`, `/heat stop`, `/heat pause`, or key bindings (Key Bindings → AddOns → Heatline). Activities started by hand only end by hand; paused ones don't end by themselves. While paused, the activity takes in nothing; the heatmap and statistics go on.
+- New setting: start and end activities by themselves (on by default). Off: activities only by hand.
+
 ## 0.1.0
 
 First version.

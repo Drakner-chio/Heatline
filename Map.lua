@@ -84,9 +84,75 @@ function HL:RectOn(child, parent)
     end
 end
 
+---------------------------------------------------------------------------
+-- Filters: which heat to show
+---------------------------------------------------------------------------
+function HL:FilterActive()
+    return self.db.filterRange ~= "all" or self.db.filterMode ~= "all"
+end
+
+-- Start of the time range (time()), nil for all time
+function HL:RangeStart(range, now)
+    now = now or time()
+    if range == "7d" then return now - 7 * 86400 end
+    if range == "30d" then return now - 30 * 86400 end
+    if range == "today" then
+        local d = date("*t", now)
+        d.hour, d.min, d.sec = 0, 0, 0
+        return time(d)
+    end
+end
+
+-- Heat grids by map for the filters set. All time: the saved grids (per
+-- way of travel: their byMode grids, recorded since Heatline 0.2). A time
+-- range: grids drawn from the tracks of the activities in it. Kept until
+-- the data or the filters change.
+function HL:HeatGrids()
+    if not self:FilterActive() then return self.char.maps end
+    local db = self.db
+    local key = db.filterRange .. "|" .. db.filterMode .. "|" .. self.dataVersion .. "|" .. HL.DayKey(time())
+    local cache = self.filterCache
+    if cache and cache.key == key then return cache.grids end
+    local grids = {}
+    local mode = db.filterMode
+    if db.filterRange == "all" then
+        for mapID, e in pairs(self.char.maps) do
+            local g = e.byMode and e.byMode[mode]
+            if g and g.n > 0 then grids[mapID] = g end
+        end
+    else
+        local from = self:RangeStart(db.filterRange)
+        local list = { self.char.current }
+        for _, a in ipairs(self.char.activities) do list[#list + 1] = a end
+        for _, a in ipairs(list) do
+            if (a.stop or a.start or 0) >= from then
+                for _, seg in ipairs(a.segs or {}) do
+                    local take = (mode == "all" and seg.mode ~= "taxi") or seg.mode == mode
+                    if take and #seg.p >= 4 then
+                        local g = grids[seg.map]
+                        if not g then
+                            local e = self.char.maps[seg.map]
+                            local cols, rows
+                            if e then cols, rows = e.cols, e.rows else cols, rows = Grid.Dims(self:MapYards(seg.map)) end
+                            g = { cols = cols, rows = rows, cells = {}, n = 0 }
+                            grids[seg.map] = g
+                        end
+                        local p, last = seg.p, nil
+                        for i = 1, #p - 3, 2 do
+                            last = Grid.Mark(g, p[i], p[i + 1], p[i + 2], p[i + 3], last)
+                        end
+                    end
+                end
+            end
+        end
+    end
+    self.filterCache = { key = key, grids = grids }
+    return grids
+end
+
 function HL:HeatSources(mapID)
     local out = {}
-    local maps = self.char.maps
+    local maps = self:HeatGrids()
     if maps[mapID] and maps[mapID].n > 0 then out[1] = { grid = maps[mapID] } end
     local kids = self:Descendants(mapID)
     for kid in pairs(kids) do
@@ -394,6 +460,31 @@ function HL:SetupMapButton()
     end)
     b:SetScript("OnLeave", function() GameTooltip:Hide() end)
     self.mapButton = b
+
+    -- the filters, beside it: left-click next, right-click back
+    local T = ns.Theme
+    local function FilterButton(which, anchor)
+        local fb = T.Button(parent, nil, 86, 22)
+        fb:SetPoint("LEFT", anchor, "RIGHT", 4, 0)
+        fb:SetFrameStrata("HIGH")
+        fb:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+        fb:SetScript("OnClick", function(_, button)
+            HL:CycleFilter(which, button == "RightButton" and -1 or 1)
+        end)
+        local enter = fb:GetScript("OnEnter")
+        fb:SetScript("OnEnter", function(self)
+            enter(self)
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            GameTooltip:AddLine(which == "range" and L["Time range"] or L["Way of travel"])
+            GameTooltip:AddLine(L["Left-click: next, right-click: back"], 1, 1, 1)
+            GameTooltip:Show()
+        end)
+        local leave = fb:GetScript("OnLeave")
+        fb:SetScript("OnLeave", function(self) leave(self) GameTooltip:Hide() end)
+        return fb
+    end
+    self.rangeButton = FilterButton("range", b)
+    self.modeButton = FilterButton("mode", self.rangeButton)
     self:UpdateMapButton()
 end
 
@@ -402,4 +493,13 @@ function HL:UpdateMapButton()
     if not b then return end
     b.icon:SetDesaturated(not self.db.heat)
     b.icon:SetAlpha(self.db.heat and 1 or 0.5)
+    local rb, mb = self.rangeButton, self.modeButton
+    if rb then
+        rb:SetLabel(self.RANGE_NAMES[self.db.filterRange])
+        rb:SetPrimary(self.db.filterRange ~= "all")
+        mb:SetLabel(self.FILTER_MODE_NAMES[self.db.filterMode])
+        mb:SetPrimary(self.db.filterMode ~= "all")
+        rb:SetShown(self.db.heat)
+        mb:SetShown(self.db.heat)
+    end
 end

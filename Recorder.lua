@@ -5,6 +5,7 @@ local _, ns = ...
 local HL = ns.HL
 local Grid = ns.Grid
 local Num = HL.Num
+local L = ns.L
 
 local sqrt, max, min, floor = math.sqrt, math.max, math.min, math.floor
 
@@ -55,6 +56,7 @@ end
 function R:Reset()
     self.last = nil
     self.cells = {}
+    self.modeCells = {}
     self.newSeg = true
 end
 
@@ -63,6 +65,7 @@ function R:Break()
     self:CloseSegment()
     self.last = nil
     self.cells = {}
+    self.modeCells = {}
     self.newSeg = true
 end
 
@@ -111,6 +114,10 @@ function R:Moved(mapID, x1, y1, x2, y2, d, dt, mode, clock)
     local e = HL:MapEntry(mapID)
     if mode ~= "taxi" then
         self.cells[mapID] = Grid.Mark(e, x1, y1, x2, y2, self.cells[mapID])
+        -- the same once more per way of travel, for the heatmap filter
+        local mg = Grid.ModeGrid(e, mode)
+        local key = mapID .. mode
+        self.modeCells[key] = Grid.Mark(mg, x1, y1, x2, y2, self.modeCells[key])
     end
     e.yards = e.yards + d
     e.seconds = e.seconds + dt
@@ -123,36 +130,97 @@ function R:Moved(mapID, x1, y1, x2, y2, d, dt, mode, clock)
     c.days[day] = (c.days[day] or 0) + d
 
     local a = self:Activity(clock)
-    a.yards = a.yards + d
-    a.moving = a.moving + dt
-    a.modes[mode] = (a.modes[mode] or 0) + d
-    a.zones[mapID] = (a.zones[mapID] or 0) + d
-    a.stop = clock
-    a.lastMove = clock
-    self:Track(a, mapID, x1, y1, x2, y2)
+    if a and not a.paused then
+        a.yards = a.yards + d
+        a.moving = a.moving + dt
+        a.modes[mode] = (a.modes[mode] or 0) + d
+        a.zones[mapID] = (a.zones[mapID] or 0) + d
+        a.stop = clock
+        a.lastMove = clock
+        self:Track(a, mapID, x1, y1, x2, y2, mode)
+    end
     HL.dirty = true
+    HL.dataVersion = (HL.dataVersion or 0) + 1
 end
 
--- The activity under way, or a new one
+local function NewActivity(c, clock)
+    local a = { id = c.nextID, start = clock, stop = clock, lastMove = clock, yards = 0, moving = 0,
+        modes = {}, zones = {}, segs = {} }
+    c.nextID = c.nextID + 1
+    c.current = a
+    return a
+end
+
+-- The activity under way; a new one when activities start by themselves
 function R:Activity(clock)
     local c = HL.char
     local a = c.current
-    if not a then
-        a = { id = c.nextID, start = clock, stop = clock, lastMove = clock, yards = 0, moving = 0,
-            modes = {}, zones = {}, segs = {} }
-        c.nextID = c.nextID + 1
-        c.current = a
+    if not a and HL.db.autoActivities then
+        a = NewActivity(c, clock)
         self.newSeg = true
     end
     return a
 end
 
--- An activity's track: segments { map = mapID, p = { x1, y1, x2, y2, ... } }
--- with a point every TRACK_YARDS; `tail` is the newest position not kept yet
-function R:Track(a, mapID, x1, y1, x2, y2)
+---------------------------------------------------------------------------
+-- By hand: start, stop, pause
+---------------------------------------------------------------------------
+
+-- Starts a new activity now (ends the one under way first). Activities
+-- started by hand only end by hand.
+function R:StartActivity(clock)
+    local c = HL.char
+    if c.current then self:Finish() end
+    local a = NewActivity(c, clock or time())
+    a.manual = true
+    self.newSeg = true
+    HL:Print(L["Activity started."])
+    HL:Changed()
+    return a
+end
+
+-- Ends the activity under way; true if it was kept
+function R:StopActivity()
+    local a = HL.char.current
+    if not a then return false end
+    local name = HL:ActivityName(a)
+    local kept = self:Finish()
+    if kept then
+        HL:Print(string.format(L["Activity saved: %s, %s."], name, HL.Distance(a.yards)))
+    else
+        HL:Print(L["Activity too short, not saved."])
+    end
+    return kept
+end
+
+-- Pauses the activity under way or carries it on. While paused, the
+-- activity takes in nothing (the heatmap and statistics go on) and doesn't
+-- end by itself.
+function R:TogglePause(clock)
+    local a = HL.char.current
+    if not a then return end
+    clock = clock or time()
+    if a.paused then
+        a.paused = nil
+        a.lastMove = clock
+        self.newSeg = true
+        HL:Print(L["Activity carries on."])
+    else
+        self:CloseSegment()
+        a.paused = true
+        HL:Print(L["Activity paused."])
+    end
+    HL:Changed()
+end
+
+-- An activity's track: segments { map = mapID, mode = way of travel,
+-- p = { x1, y1, x2, y2, ... } } with a point every TRACK_YARDS; a new
+-- segment on a new map or way of travel. `tail` is the newest position not
+-- kept yet.
+function R:Track(a, mapID, x1, y1, x2, y2, mode)
     local seg = a.segs[#a.segs]
-    if self.newSeg or not seg or seg.map ~= mapID then
-        seg = { map = mapID, p = { Round(x1), Round(y1) } }
+    if self.newSeg or not seg or seg.map ~= mapID or seg.mode ~= mode then
+        seg = { map = mapID, mode = mode, p = { Round(x1), Round(y1) } }
         a.segs[#a.segs + 1] = seg
         self.newSeg = false
     end
@@ -180,20 +248,24 @@ function R:CloseSegment()
     end
 end
 
--- Ends the activity under way after a long enough break
+-- Ends the activity under way after a long enough break (not one started by
+-- hand, not a paused one)
 function R:CheckIdle(clock)
     local a = HL.char and HL.char.current
-    if a and clock - (a.lastMove or a.stop or clock) > HL.db.idleMinutes * 60 then
+    if a and not a.manual and not a.paused
+        and clock - (a.lastMove or a.stop or clock) > HL.db.idleMinutes * 60 then
         self:Finish()
     end
 end
 
+-- Ends the activity under way; true if it was kept
 function R:Finish()
     local c = HL.char
     local a = c.current
-    if not a then return end
+    if not a then return false end
     self:CloseSegment()
     c.current = nil
+    a.paused = nil
     self.newSeg = true
     -- drop segments with a single point
     for i = #a.segs, 1, -1 do
@@ -202,7 +274,7 @@ function R:Finish()
     if a.yards < self.MIN_ACTIVITY then
         if HL.shownActivity == a.id then HL.shownActivity = nil end
         HL:Changed()
-        return
+        return false
     end
     table.insert(c.activities, 1, a)
     while #c.activities > HL.MAX_ACTIVITIES do
@@ -213,4 +285,5 @@ function R:Finish()
     if not r.yards or a.yards > r.yards.v then r.yards = { v = a.yards, id = a.id, when = a.start } end
     if not r.moving or a.moving > r.moving.v then r.moving = { v = a.moving, id = a.id, when = a.start } end
     HL:Changed()
+    return true
 end

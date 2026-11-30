@@ -20,7 +20,8 @@ Each trip becomes an **activity** with a name like *Evening ride in The Barrens*
 - **Distance and time moving**, and how far you went on foot, mounted, swimming or flying
 - **Track on the map:** one click shows the route with its start and finish
 - **Rename or delete** any activity – the heatmap keeps it either way
-- A break of 10 minutes (adjustable) starts a new activity; a `/reload` keeps the current one going
+- **Start, stop and pause by hand** if you like – in the window, with `/heat start|stop|pause` or key bindings – or let activities start and end by themselves
+- A break of 10 minutes (adjustable) starts a new automatic activity; a `/reload` keeps the current one going
 
 ![Your numbers, like a training log](https://raw.githubusercontent.com/Drakner-chio/Heatline/main/docs/images/heatline-3.jpg)
 
@@ -35,6 +36,7 @@ Each trip becomes an **activity** with a name like *Evening ride in The Barrens*
 
 ## Make it yours
 
+- **Filters right on the world map:** all time, 30 days, 7 days or today – and on foot, mounted, swimming or flying
 - Three colour schemes: **Ember**, **Ice** and **Jade**
 - Opacity, dot size and how much to **darken the map** underneath
 - A button on the world map (left-click heatmap on/off, right-click the window) and a minimap button
@@ -43,6 +45,7 @@ Each trip becomes an **activity** with a name like *Evening ride in The Barrens*
 ## Commands
 
 - `/heat` – open the window
+- `/heat start`, `/heat stop`, `/heat pause` – activities by hand
 - `/heat rec` – recording on/off
 - `/heat map` – heatmap on/off
 - `/heat stats` – totals in the chat

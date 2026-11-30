@@ -212,7 +212,10 @@ end
 local function FillRow(r, a, running)
     r.id = a.id
     r.name:SetText(HL:ActivityName(a))
-    local when = running and ("|cffff6a2b" .. L["Running now"] .. "|r") or HL.DateText(a.start)
+    local when = HL.DateText(a.start)
+    if running then
+        when = a.paused and ("|cff9aa0aa" .. L["Paused"] .. "|r") or ("|cffff6a2b" .. L["Running now"] .. "|r")
+    end
     r.info:SetText(string.format("%s   %s   %s", when, HL.Distance(a.yards), HL.Duration(a.moving)))
     r.modes:SetText(ModesLine(a))
     r.del:SetShown(not running)
@@ -221,19 +224,55 @@ local function FillRow(r, a, running)
     r.map:SetLabel(HL.shownActivity == a.id and "Hide" or "Map")
 end
 
+local BAR_H = 36
+
 function HL:BuildActivities(page)
-    local sf, content = T.Scroll(page, PAGE_W, BODY_H - 16)
-    sf:SetPoint("TOPLEFT")
+    -- start / stop / pause
+    local bar = CreateFrame("Frame", nil, page)
+    bar:SetSize(PAGE_W, 28)
+    bar:SetPoint("TOPLEFT")
+    local state = T.Text(bar, nil, 13, C.muted)
+    state:SetPoint("LEFT", 2, 0)
+    state:SetWidth(PAGE_W - 230)
+    state:SetWordWrap(false)
+    local startStop = T.Button(bar, "Start", 100, 24)
+    startStop:SetPoint("RIGHT", 0, 0)
+    startStop:SetScript("OnClick", function() HL:StartStop() end)
+    local pause = T.Button(bar, "Pause", 110, 24)
+    pause:SetPoint("RIGHT", startStop, "LEFT", -6, 0)
+    pause:SetScript("OnClick", function() HL:TogglePause() end)
+    self.ui.activityState, self.ui.startStop, self.ui.pause = state, startStop, pause
+
+    local sf, content = T.Scroll(page, PAGE_W, BODY_H - 16 - BAR_H)
+    sf:SetPoint("TOPLEFT", 0, -BAR_H)
     local empty = T.Text(page, "No activities yet. Just start moving - Heatline records by itself.", 13, C.muted)
-    empty:SetPoint("TOPLEFT", 4, -6)
+    empty:SetPoint("TOPLEFT", 4, -BAR_H - 6)
     empty:SetWidth(PAGE_W - 8)
     empty:SetJustifyH("LEFT")
     local rows = {}
     self.ui.activityRows = rows
     self.ui.activityEmpty = empty
     function page:Refresh()
+        local cur = HL.char.current
+        if cur then
+            local text = string.format("%s  %s  %s", HL.Distance(cur.yards), HL.Duration(cur.moving),
+                cur.manual and L["(started by hand)"] or "")
+            state:SetText((cur.paused and ("|cff9aa0aa" .. L["Paused"] .. "|r") or ("|cffff6a2b" .. L["Running now"] .. "|r"))
+                .. "   " .. text)
+            startStop:SetLabel("Stop")
+            startStop:SetPrimary(false)
+            pause:SetLabel(cur.paused and "Carry on" or "Pause")
+            pause:SetPrimary(cur.paused and true or false)
+            pause:Show()
+        else
+            state:SetText(HL.db.autoActivities and L["Starts by itself when you move."] or L["No activity under way."])
+            startStop:SetLabel("Start")
+            startStop:SetPrimary(true)
+            pause:Hide()
+        end
+
         local list = {}
-        if HL.char.current then list[1] = { HL.char.current, true } end
+        if cur then list[1] = { cur, true } end
         for _, a in ipairs(HL.char.activities) do list[#list + 1] = { a, false } end
         for i, item in ipairs(list) do
             local r = rows[i]
@@ -404,16 +443,18 @@ function HL:BuildSettings(page)
         end
     end
 
-    local rec = T.Card(content, "Recording", PAGE_W, 128)
+    local rec = T.Card(content, "Recording", PAGE_W, 152)
     rec:SetPoint("TOPLEFT", 0, y)
     ui.record = T.Switch(rec, "Record where I go", function(on) HL:SetRecording(on) end)
     ui.record:SetPoint("TOPLEFT", 12, -30)
     ui.taxi = T.Switch(rec, "Count flight paths", Set("taxi"))
     ui.taxi:SetPoint("TOPLEFT", 12, -54)
+    ui.auto = T.Switch(rec, "Start and end activities by themselves", Set("autoActivities", true))
+    ui.auto:SetPoint("TOPLEFT", 12, -78)
     ui.idle = T.Slider(rec, "New activity after a break of", 2, 60, 1, " min", Set("idleMinutes"))
-    ui.idle:SetPoint("TOPLEFT", 12, -82)
+    ui.idle:SetPoint("TOPLEFT", 12, -106)
     ui.idle:SetWidth(PAGE_W - 24)
-    y = y - 128 - 8
+    y = y - 152 - 8
 
     local heat = T.Card(content, "Heatmap", PAGE_W, 214)
     heat:SetPoint("TOPLEFT", 0, y)
@@ -448,6 +489,26 @@ function HL:BuildSettings(page)
     end
     y = y - 214 - 8
 
+    local filt = T.Card(content, "Filter", PAGE_W, 98)
+    filt:SetPoint("TOPLEFT", 0, y)
+    ui.filters = { range = {}, mode = {} }
+    local function Row(which, label, list, names, top)
+        local l = T.Text(filt, label, 13)
+        l:SetPoint("TOPLEFT", 12, top - 4)
+        local x = 110
+        local w = math.floor((PAGE_W - 12 - x) / #list) - 4
+        for _, v in ipairs(list) do
+            local b = T.Button(filt, names[v], w, 22)
+            b:SetPoint("TOPLEFT", x, top)
+            b:SetScript("OnClick", function() HL:SetFilter(which, v) end)
+            ui.filters[which][v] = b
+            x = x + w + 4
+        end
+    end
+    Row("range", "Time range", HL.RANGES, HL.RANGE_NAMES, -30)
+    Row("mode", "Way of travel", HL.FILTER_MODES, HL.FILTER_MODE_NAMES, -60)
+    y = y - 98 - 8
+
     local more = T.Card(content, "More", PAGE_W, 92)
     more:SetPoint("TOPLEFT", 0, y)
     ui.minimap = T.Switch(more, "Minimap button", function(on) HL.db.minimap = on HL:UpdateMinimapButton() end)
@@ -481,6 +542,11 @@ function HL:BuildSettings(page)
         ui.dot:SetValue(db.dotPx)
         for key, b in pairs(ui.palettes) do b:SetPrimary(db.palette == key) end
         ui.minimap:SetOn(db.minimap)
+        ui.auto:SetOn(db.autoActivities)
+        for which, buttons in pairs(ui.filters) do
+            local cur = which == "range" and db.filterRange or db.filterMode
+            for v, b in pairs(buttons) do b:SetPrimary(v == cur) end
+        end
     end
 end
 
