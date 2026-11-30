@@ -9,3 +9,5 @@ First version.
 - Activities with automatic names, distance, time and ways of travel; track on the map, rename, delete.
 - Statistics: totals, records, the last 14 days, this week, top zones with how much you've explored.
 - Per character. English and German.
+- Smooth heat lines: each dot sits at the middle of the cells it stands for, softer and wider dots.
+- Records count the activity under way.

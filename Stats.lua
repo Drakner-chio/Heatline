@@ -69,3 +69,15 @@ function HL.DayText(key)
     end
     return key
 end
+
+-- Records, counting the activity under way: yards / moving = { v, id, when }
+function HL:Records()
+    local r = self.char.records
+    local a = self.char.current
+    local out = { yards = r.yards, moving = r.moving }
+    if a and a.yards >= (ns.Recorder and ns.Recorder.MIN_ACTIVITY or 0) then
+        if not out.yards or a.yards > out.yards.v then out.yards = { v = a.yards, id = a.id, when = a.start } end
+        if not out.moving or a.moving > out.moving.v then out.moving = { v = a.moving, id = a.id, when = a.start } end
+    end
+    return out
+end

@@ -9,7 +9,7 @@ local floor, max, min, log = math.floor, math.max, math.min, math.log
 
 HL.DOT_TEXTURE = "Interface\\AddOns\\Heatline\\media\\Dot"
 HL.MAX_BINS = 4000        -- most heat dots drawn at once
-HL.DOT_OVERLAP = 1.8      -- a dot is this many bins wide, so neighbours melt together
+HL.DOT_OVERLAP = 2.6      -- a dot is this many bins wide, so neighbours melt together
 HL.TOP_PERCENTILE = 0.97  -- the colour scale tops out here
 
 ---------------------------------------------------------------------------

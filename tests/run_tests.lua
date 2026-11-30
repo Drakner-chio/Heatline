@@ -61,6 +61,9 @@ True(#bins <= 3, "coarsened to the limit")
 True(usedX < 250, "coarser columns")
 bins = Grid.Bin({ { grid = g, rect = { 0.5, 1, 0, 0.5 } } }, 100, 100, 1000)
 for _, b in ipairs(bins) do True(b[1] >= 0.5 and b[2] < 0.5, "child grid placed in its rect") end
+bins = Grid.Bin({ { grid = g } }, 5, 5, 1000)
+Eq(#bins, 1, "all 11 cells in one coarse bin")
+Near(bins[1][1], 5.5 / 250, 1e-9, "dot at the middle of its cells, not of the bin")
 Eq(Grid.Percentile({ { 0, 0, 1 }, { 0, 0, 5 }, { 0, 0, 3 } }, 0.5), 3, "percentile")
 Eq(Grid.Percentile({}, 0.9), 0, "percentile of nothing")
 
@@ -106,6 +109,9 @@ Near(c.days[HL.DayKey(CLOCK)], 140, 0.01, "today")
 Eq(#a.segs, 1, "one track segment")
 True(#a.segs[1].p >= 2 * 11, "a point every 12 yards")
 True(HL.dirty, "map marked for redraw")
+Eq(c.records.yards, nil, "no finished record yet")
+Near(HL:Records().yards.v, 140, 0.01, "but the running activity counts")
+Eq(HL:Records().moving.id, a.id, "time record too")
 
 Step("standing still")
 local before = c.total.yards

@@ -79,13 +79,13 @@ end
 -- Gathers heat into display bins. `sources` is a list of
 -- { grid = <grid>, rect = { left, right, top, bottom } } (where that grid's map
 -- lies on the map shown, 0-1; nil = the whole map). Each bin keeps the
--- highest count in it. Bins are coarsened (halved) until there are at most
--- maxBins of them. Returns a list of { x, y, v } (bin middles, 0-1), the
+-- highest count in it and sits at the middle of its cells. Bins are coarsened (halved) until there are at most
+-- maxBins of them. Returns a list of { x, y, v } (0-1), the
 -- columns used and the highest value.
 function G.Bin(sources, binsX, binsY, maxBins)
     binsX, binsY = max(1, floor(binsX)), max(1, floor(binsY))
     while true do
-        local bins, count, top = {}, 0, 0
+        local bins, sumX, sumY, num, count, top = {}, {}, {}, {}, 0, 0
         for _, src in ipairs(sources) do
             local grid, rect = src.grid, src.rect
             local left, right, tp, bottom = 0, 1, 0, 1
@@ -102,20 +102,22 @@ function G.Bin(sources, binsX, binsY, maxBins)
                     local old = bins[key]
                     if not old then
                         count = count + 1
-                        bins[key] = v
-                    elseif v > old then
-                        bins[key] = v
+                        bins[key], sumX[key], sumY[key], num[key] = v, x, y, 1
+                    else
+                        if v > old then bins[key] = v end
+                        sumX[key], sumY[key], num[key] = sumX[key] + x, sumY[key] + y, num[key] + 1
                     end
                     if v > top then top = v end
                 end
             end
         end
         if count <= maxBins or (binsX <= 1 and binsY <= 1) then
+            -- each dot sits at the middle of the cells in it, not on the bin's
+            -- grid, so lines stay smooth instead of turning into steps
             local out = {}
             for key, v in pairs(bins) do
-                local bx = key % binsX
-                local by = (key - bx) / binsX
-                out[#out + 1] = { (bx + 0.5) / binsX, (by + 0.5) / binsY, v }
+                local n = num[key]
+                out[#out + 1] = { sumX[key] / n, sumY[key] / n, v }
             end
             return out, binsX, top
         end

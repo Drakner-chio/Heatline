@@ -351,7 +351,7 @@ function HL:BuildStats(page)
         end
         ui.modes:SetText(table.concat(parts, "   "))
 
-        local r = c.records
+        local r = HL:Records()
         local function Rec(rr, text)
             if not rr then return L["none yet"] end
             local a = rr.id and HL:FindActivity(rr.id)

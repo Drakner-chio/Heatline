@@ -12,7 +12,7 @@ px = dot.load()
 for y in range(S):
     for x in range(S):
         d = math.hypot(x + 0.5 - S / 2, y + 0.5 - S / 2) / (S / 2)
-        a = math.exp(-(d * d) * 4.0) if d < 1 else 0
+        a = math.exp(-(d * d) * 3.0) if d < 1 else 0
         a = max(0.0, a - 0.02) / 0.98
         px[x, y] = (255, 255, 255, int(round(a * 255)))
 dot.save("media/Dot.tga")

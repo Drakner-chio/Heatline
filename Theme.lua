@@ -9,7 +9,7 @@ T.FONT = "Fonts\\ARIALN.TTF"
 T.LOGO = "Interface\\AddOns\\" .. tostring(ADDON) .. "\\media\\Logo"
 
 local C = {
-    win     = { 0.051, 0.056, 0.067, 0.97 },
+    win     = { 0.051, 0.056, 0.067, 1 },
     side    = { 0.035, 0.039, 0.047, 1 },
     card    = { 0.078, 0.084, 0.098, 1 },
     cardHi  = { 0.098, 0.106, 0.122, 1 },
