@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+@font-face { font-family: Grotesk; src: url("fonts/space-grotesk-latin-wght-normal.woff2"); font-weight: 300 700; }
+@font-face { font-family: Inter; src: url("fonts/inter-latin-wght-normal.woff2"); font-weight: 100 900; }
+:root {
+  --ember: #ff6a2b; --ember-hi: #ff8c52; --ember-dim: #5a2a14; --ink: #eef0f4; --text: #b9bec8; --muted: #8a909b;
+  --faint: #5f6570; --line: #23262c; --edge: #30343b; --panel: #14171b; --panel2: #191c21; --field: #0b0d10;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: #08090b; font-family: Inter, sans-serif; color: var(--text); }
+.wrap { padding: 20px; display: flex; flex-direction: column; gap: 20px; width: 1240px; }
+.banner {
+  width: 1200px; height: 620px; position: relative; overflow: hidden; border-radius: 18px;
+  background: radial-gradient(ellipse at 78% 35%, #2e1a10 0%, #17110e 38%, #0b0d10 72%);
+}
+.banner::after { content: ""; position: absolute; inset: 0; border: 1px solid #33241c; border-radius: 18px; pointer-events: none; }
+.card { height: 100%; padding: 44px 56px; display: grid; grid-template-columns: 430px 1fr; gap: 44px; position: relative; }
+.brand { position: absolute; top: 38px; left: 56px; display: flex; align-items: center; gap: 12px; }
+.brand img { width: 34px; height: 34px; }
+.brand span { font-family: Grotesk; font-weight: 700; font-size: 22px; color: var(--ink); }
+.left { display: flex; flex-direction: column; justify-content: center; gap: 18px; padding-top: 36px; }
+.pill { align-self: flex-start; color: var(--ember); background: rgba(255,106,43,.1); border: 1px solid rgba(255,106,43,.45);
+        border-radius: 999px; padding: 4px 14px; font-family: Grotesk; font-weight: 600; font-size: 13px;
+        letter-spacing: 1.4px; text-transform: uppercase; }
+h2 { margin: 0; font-family: Grotesk; font-weight: 700; font-size: 50px; line-height: 1.04; color: var(--ink); letter-spacing: -1px; }
+h2 em { font-style: normal; color: var(--ember); }
+.lead { margin: 0; font-size: 19px; line-height: 1.5; color: var(--text); }
+.foot { margin: 2px 0 0; font-size: 13.5px; color: var(--muted); line-height: 1.5; }
+.right { position: relative; display: flex; align-items: center; justify-content: center; }
+
+/* the world map */
+.map { position: relative; border: 1px solid #3a3027; box-shadow: 0 24px 60px rgba(0,0,0,.65); background: #000; }
+.map canvas { display: block; }
+.map .zone { position: absolute; top: 12px; left: 0; right: 0; text-align: center; font-family: Grotesk; font-weight: 600;
+             color: #f3d9a8; font-size: 17px; text-shadow: 0 2px 6px #000; letter-spacing: .3px; }
+.map .mbtn { position: absolute; left: 10px; bottom: 10px; width: 34px; height: 34px; background: rgba(15,17,20,.9);
+             border: 1px solid #3a3e46; display: flex; align-items: center; justify-content: center; }
+.map .mbtn img { width: 26px; height: 26px; }
+.tip { position: absolute; left: 52px; bottom: 10px; background: rgba(10,11,13,.95); border: 1px solid #3a3e46; padding: 7px 10px;
+       font-size: 12px; color: var(--ink); line-height: 1.5; }
+.tip b { font-family: Grotesk; }
+.tip span { color: #d6d9de; display: block; }
+
+/* window look (Heatline's own UI) */
+.win { background: #0d0e11; border: 1px solid var(--edge); box-shadow: 0 24px 60px rgba(0,0,0,.65); font-size: 13px; color: var(--ink);
+       display: grid; grid-template-columns: 150px 1fr; }
+.side { background: #090a0c; border-right: 1px solid var(--line); padding: 12px 0; position: relative; }
+.side .logo { display: flex; align-items: center; gap: 8px; padding: 0 14px 16px; }
+.side .logo img { width: 26px; height: 26px; }
+.side .logo b { font-family: Grotesk; font-size: 16px; display: block; }
+.side .logo i { font-style: normal; color: var(--faint); font-size: 10px; display: block; }
+.side .t { display: flex; align-items: center; gap: 9px; padding: 8px 14px; color: var(--muted); font-size: 13px; }
+.side .t .ic { width: 14px; height: 14px; background: #2a2d33; border-radius: 2px; }
+.side .t.on { background: #16181c; color: var(--ink); box-shadow: inset 3px 0 0 var(--ember); }
+.side .t.on .ic { background: var(--ember-dim); }
+.body { padding: 14px 16px 16px; position: relative; }
+.body h3 { margin: 0; font-family: Grotesk; font-size: 17px; font-weight: 600; }
+.body .sub { color: var(--muted); font-size: 12px; margin: 2px 0 12px; }
+.x { position: absolute; top: 10px; right: 10px; width: 22px; height: 22px; border: 1px solid #3a3e46; background: #1d1f24;
+     color: var(--muted); display: flex; align-items: center; justify-content: center; font-size: 11px; }
+.row { background: var(--panel); border: 1px solid var(--line); position: relative; padding: 8px 10px 8px 14px; margin-bottom: 6px; }
+.row.on { background: #1a1c20; }
+.row.on::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--ember); }
+.row .top { display: flex; align-items: center; gap: 4px; }
+.row .nm { flex: 1; font-size: 14px; }
+.btn { background: #1f2125; border: 1px solid #3c3f46; font-size: 11.5px; padding: 3px 9px; color: var(--ink); }
+.btn.d { color: #dc5454; }
+.btn.p { background: var(--ember); border-color: var(--ember); color: #140c06; font-weight: 600; }
+.row .info { color: var(--muted); font-size: 12px; margin-top: 3px; }
+.row .info .run { color: var(--ember); }
+.row .modes { color: var(--faint); font-size: 11px; margin-top: 2px; }
+.cardw { background: var(--panel); border: 1px solid var(--line); padding: 10px 12px 12px; margin-bottom: 8px; position: relative; }
+.cardw .ct { color: var(--muted); font-size: 10.5px; letter-spacing: 1.2px; text-transform: uppercase; margin-bottom: 8px; }
+.big { font-family: Grotesk; font-size: 26px; font-weight: 600; }
+.lab { color: var(--muted); font-size: 11px; }
+.kv { display: grid; grid-template-columns: 130px 1fr; row-gap: 5px; font-size: 13px; }
+.kv .k { color: var(--muted); }
+.kv .v span { color: #9aa0aa; }
+.bars { display: flex; align-items: flex-end; gap: 6px; height: 72px; margin-top: 4px; }
+.bars div { flex: 1; background: var(--ember); }
+.bars div.z { opacity: .25; }
+.days { display: flex; gap: 6px; margin-top: 4px; }
+.days span { flex: 1; text-align: center; color: var(--faint); font-size: 10px; }
+.zl { display: flex; justify-content: space-between; font-size: 13px; padding: 3px 0; }
+.zl i { font-style: normal; color: var(--muted); font-size: 12px; }
+.sw { display: flex; align-items: center; gap: 9px; font-size: 13px; margin: 6px 0; }
+.sw .tr { width: 30px; height: 14px; background: var(--ember); position: relative; }
+.sw .tr::after { content: ""; position: absolute; right: 2px; top: 2px; width: 10px; height: 10px; background: #fff; }
+.sw .tr.off { background: #30333a; }
+.sw .tr.off::after { right: auto; left: 2px; }
+.sl { margin: 10px 0 4px; }
+.sl .h { display: flex; justify-content: space-between; font-size: 13px; }
+.sl .h i { font-style: normal; color: var(--muted); }
+.sl .bar { height: 4px; background: #30333a; margin-top: 7px; position: relative; }
+.sl .bar b { position: absolute; top: -4px; width: 10px; height: 12px; background: var(--ember); }
+.pals { display: flex; gap: 6px; align-items: center; margin-top: 10px; font-size: 13px; }
+.pals .btn { width: 76px; text-align: center; position: relative; padding-bottom: 7px; }
+.pals .btn s { position: absolute; left: 8px; right: 8px; bottom: 2px; height: 3px; text-decoration: none; }
+.three { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+.three .lbl { text-align: center; margin-top: 8px; font-family: Grotesk; font-size: 15px; color: var(--ink); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- 1: the heatmap -->
+<section class="banner" id="b1">
+  <div class="card">
+    <div class="brand"><img src="../../media/icon-400.png"><span>Heatline</span></div>
+    <div class="left">
+      <div class="pill">Your own heatmap</div>
+      <h2>Everywhere you've been. <em>Glowing.</em></h2>
+      <p class="lead">Heatline quietly records where your character goes and draws it on the world map, like Strava. The roads you ride every day glow hot, the corner you found once stays a faint ember.</p>
+      <p class="foot">Made for World of Warcraft: Forever · per character · English &amp; German</p>
+    </div>
+    <div class="right">
+      <div class="map">
+        <canvas id="m1" width="620" height="414"></canvas>
+        <div class="zone">The Barrens</div>
+        <div class="mbtn"><img src="../../media/icon-400.png"></div>
+        <div class="tip"><b>Heatline</b><span>Left-click: heatmap on/off</span><span>Right-click: window</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 2: activities -->
+<section class="banner" id="b2">
+  <div class="card">
+    <div class="brand"><img src="../../media/icon-400.png"><span>Heatline</span></div>
+    <div class="left">
+      <div class="pill">Activities</div>
+      <h2>Every outing, <em>logged.</em></h2>
+      <p class="lead">Each trip becomes an activity with a name, distance, time moving and how far you went on foot, mounted, swimming or flying. One click shows its track on the map.</p>
+      <p class="foot">A 10-minute break starts a new activity (adjustable) · /reload keeps it going · rename or delete any time</p>
+    </div>
+    <div class="right" style="justify-content:flex-start; align-items:flex-start; padding-top:40px">
+      <div class="win" style="width:560px; height:318px; position:relative; z-index:2">
+        <div class="side">
+          <div class="logo"><img src="../../media/icon-400.png"><div><b>Heatline</b><i>0.1.0</i></div></div>
+          <div class="t on"><span class="ic"></span>Activities</div>
+          <div class="t"><span class="ic"></span>Statistics</div>
+          <div class="t"><span class="ic"></span>Settings</div>
+        </div>
+        <div class="body">
+          <div class="x">x</div>
+          <h3>Activities</h3>
+          <div class="sub">Your trips, newest first</div>
+          <div class="row">
+            <div class="top"><div class="nm">Evening ride in The Barrens</div><span class="btn">Map</span><span class="btn">Rename</span></div>
+            <div class="info"><span class="run">Running now</span> &nbsp; 8.4 km &nbsp; 31 min</div>
+            <div class="modes">mounted 7.9 km &nbsp; on foot 512 m</div>
+          </div>
+          <div class="row on">
+            <div class="top"><div class="nm">Afternoon walk in Durotar</div><span class="btn">Hide</span><span class="btn">Rename</span><span class="btn d">Delete</span></div>
+            <div class="info">2026-11-29 &nbsp; 15:42 &nbsp; 3.1 km &nbsp; 22 min</div>
+            <div class="modes">on foot 2.8 km &nbsp; swimming 301 m</div>
+          </div>
+          <div class="row">
+            <div class="top"><div class="nm">Herb run</div><span class="btn">Map</span><span class="btn">Rename</span><span class="btn d">Delete</span></div>
+            <div class="info">2026-11-28 &nbsp; 20:05 &nbsp; 14.7 km &nbsp; 1 h 04 min</div>
+            <div class="modes">mounted 14.1 km &nbsp; on foot 602 m</div>
+          </div>
+          </div>
+      </div>
+      <div class="map" style="position:absolute; right:0; bottom:10px; z-index:3">
+        <canvas id="m2" width="330" height="200"></canvas>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3: statistics -->
+<section class="banner" id="b3">
+  <div class="card">
+    <div class="brand"><img src="../../media/icon-400.png"><span>Heatline</span></div>
+    <div class="left">
+      <div class="pill">Statistics</div>
+      <h2>Your numbers, <em>like a training log.</em></h2>
+      <p class="lead">Total distance and time, your records, the last two weeks at a glance, and your top zones with how much of each you've explored.</p>
+      <p class="foot">Records: longest activity, longest time, best day · this week since Monday</p>
+    </div>
+    <div class="right">
+      <div class="win" style="width:620px; height:520px">
+        <div class="side">
+          <div class="logo"><img src="../../media/icon-400.png"><div><b>Heatline</b><i>0.1.0</i></div></div>
+          <div class="t"><span class="ic"></span>Activities</div>
+          <div class="t on"><span class="ic"></span>Statistics</div>
+          <div class="t"><span class="ic"></span>Settings</div>
+        </div>
+        <div class="body">
+          <div class="x">x</div>
+          <h3>Statistics</h3>
+          <div class="sub">Totals, records and your zones</div>
+          <div class="cardw" style="height:96px">
+            <div class="ct">Totals</div>
+            <div style="position:absolute; right:12px; top:9px; color:var(--muted); font-size:12px">Activities: 47</div>
+            <div style="display:flex; gap:60px"><div><div class="big">312 km</div><div class="lab">Distance</div></div>
+            <div><div class="big">19 h 40 min</div><div class="lab">Time moving</div></div></div>
+          </div>
+          <div class="cardw">
+            <div class="ct">Records</div>
+            <div class="kv">
+              <div class="k">Longest activity</div><div class="v">22.6 km <span>- Herb run</span></div>
+              <div class="k">Longest time</div><div class="v">1 h 48 min <span>- Evening ride in Ashenvale</span></div>
+              <div class="k">Best day</div><div class="v">38.1 km <span>- 2026-11-22</span></div>
+            </div>
+          </div>
+          <div class="cardw">
+            <div class="ct">Last 14 days</div>
+            <div style="position:absolute; right:12px; top:9px; color:var(--muted); font-size:12px">This week: 41.3 km</div>
+            <div class="bars" id="bars"></div>
+            <div class="days" id="days"></div>
+          </div>
+          <div class="cardw" style="margin-bottom:0">
+            <div class="ct">Top zones</div>
+            <div class="zl">The Barrens<i>96.2 km  -  21.4% explored</i></div>
+            <div class="zl">Durotar<i>48.7 km  -  33.9% explored</i></div>
+            <div class="zl">Ashenvale<i>41.0 km  -  12.8% explored</i></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4: colours and settings -->
+<section class="banner" id="b4">
+  <div class="card" style="grid-template-columns: 360px 1fr">
+    <div class="brand"><img src="../../media/icon-400.png"><span>Heatline</span></div>
+    <div class="left">
+      <div class="pill">Your look</div>
+      <h2>Ember, Ice <em>or Jade.</em></h2>
+      <p class="lead">Three colour schemes, opacity, dot size and how much to darken the map. Zoom in for finer detail; continents show the heat of all their zones.</p>
+      <p class="foot">Flight paths count only if you want them to · stand still, ports and loading screens never count</p>
+    </div>
+    <div class="right" style="flex-direction:column; gap:18px">
+      <div class="three">
+        <div><div class="map"><canvas id="p1" width="230" height="200"></canvas></div><div class="lbl">Ember</div></div>
+        <div><div class="map"><canvas id="p2" width="230" height="200"></canvas></div><div class="lbl">Ice</div></div>
+        <div><div class="map"><canvas id="p3" width="230" height="200"></canvas></div><div class="lbl">Jade</div></div>
+      </div>
+      <div class="win" style="width:710px; grid-template-columns:1fr">
+        <div class="body" style="display:grid; grid-template-columns:1fr 1fr; gap:24px; padding:14px 18px">
+          <div>
+            <div class="sw"><span class="tr"></span>Show the heatmap on the world map</div>
+            <div class="sl"><div class="h">Opacity<i>85%</i></div><div class="bar"><b style="left:83%"></b></div></div>
+            <div class="sl"><div class="h">Darken the map<i>30%</i></div><div class="bar"><b style="left:37%"></b></div></div>
+          </div>
+          <div>
+            <div class="sw"><span class="tr"></span>Record where I go</div>
+            <div class="sw"><span class="tr off"></span>Count flight paths</div>
+            <div class="pals"><span class="btn p">Ember<s id="s1"></s></span><span class="btn">Ice<s id="s2"></s></span><span class="btn">Jade<s id="s3"></s></span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</div>
+<script>
+// Heatline's palettes (same stops as Map.lua)
+const PAL = {
+  ember: [[0,.45,.05,.55],[.30,.95,.10,.15],[.60,1,.45,.05],[.85,1,.85,.25],[1,1,1,.9]],
+  ice:   [[0,.10,.15,.65],[.45,.10,.50,1],[.80,.45,.90,1],[1,1,1,1]],
+  jade:  [[0,.05,.30,.30],[.50,.15,.80,.55],[.85,.65,1,.70],[1,1,1,.9]],
+};
+function pal(name, t) {
+  const s = PAL[name];
+  if (t <= s[0][0]) return s[0].slice(1);
+  for (let i = 1; i < s.length; i++) if (t <= s[i][0]) {
+    const a = s[i-1], b = s[i], f = (t - a[0]) / (b[0] - a[0]);
+    return [1,2,3].map(k => a[k] + (b[k] - a[k]) * f);
+  }
+  return s[s.length-1].slice(1);
+}
+function rng(seed) { return () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }; }
+
+// An invented landscape (not the game's art): soft earth blobs, a lake, a coast
+function terrain(ctx, W, H, seed) {
+  const r = rng(seed);
+  ctx.fillStyle = "#4a4130"; ctx.fillRect(0, 0, W, H);
+  const cols = ["#5a4d36", "#3f4a30", "#6a5a3c", "#4d553a", "#574631", "#3a3f2c"];
+  for (let i = 0; i < 70; i++) {
+    const x = r() * W, y = r() * H, rad = (0.05 + r() * 0.18) * W;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, rad);
+    g.addColorStop(0, cols[i % cols.length] + "cc"); g.addColorStop(1, cols[i % cols.length] + "00");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  }
+  // coast on the right
+  ctx.fillStyle = "#1e3340";
+  ctx.beginPath(); ctx.moveTo(W, 0);
+  for (let y = 0; y <= H; y += H / 12) ctx.lineTo(W * (0.9 + 0.04 * Math.sin(y * 0.05 + seed)) , y);
+  ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+  // a lake
+  ctx.fillStyle = "#24394a";
+  ctx.beginPath(); ctx.ellipse(W * 0.28, H * 0.72, W * 0.06, H * 0.05, 0.4, 0, 7); ctx.fill();
+  // faint ridges
+  ctx.strokeStyle = "rgba(20,15,10,.35)"; ctx.lineWidth = 1;
+  for (let i = 0; i < 14; i++) {
+    ctx.beginPath();
+    let x = r() * W, y = r() * H; ctx.moveTo(x, y);
+    for (let k = 0; k < 8; k++) { x += (r() - .5) * 60; y += (r() - .5) * 40; ctx.lineTo(x, y); }
+    ctx.stroke();
+  }
+}
+
+// Roads (normalized) and how often each was taken
+const ROADS = [
+  { w: 60, p: [[.10,.55],[.25,.50],[.40,.47],[.52,.45],[.62,.40],[.75,.36],[.86,.30]] },       // the main road
+  { w: 45, p: [[.52,.45],[.53,.58],[.55,.70],[.58,.82],[.60,.95]] },                             // south
+  { w: 30, p: [[.52,.45],[.50,.32],[.47,.20],[.44,.07]] },                                       // north
+  { w: 14, p: [[.40,.47],[.33,.60],[.28,.66],[.25,.74],[.30,.80]] },                             // to the lake
+  { w: 8,  p: [[.62,.40],[.70,.50],[.78,.55],[.84,.62]] },                                       // east
+  { w: 5,  p: [[.25,.50],[.20,.38],[.16,.25],[.20,.15],[.30,.12]] },                             // hills
+  { w: 3,  p: [[.70,.50],[.68,.66],[.74,.78],[.80,.84],[.72,.90]] },                             // a wander
+  { w: 2,  p: [[.47,.20],[.58,.18],[.66,.22],[.70,.15]] },
+  { w: 1,  p: [[.20,.38],[.10,.40],[.06,.30]] },
+  { w: 1,  p: [[.58,.82],[.46,.86],[.40,.92]] },
+];
+
+function heat(canvas, palette, opts = {}) {
+  const ctx = canvas.getContext("2d");
+  const W = canvas.width, H = canvas.height, S = opts.zoom || 1, ox = opts.ox || 0, oy = opts.oy || 0;
+  terrain(ctx, W, H, opts.seed || 7);
+  ctx.fillStyle = "rgba(0,0,0,.42)"; ctx.fillRect(0, 0, W, H);   // darken the map
+  const acc = new Float32Array(W * H);
+  const tmp = document.createElement("canvas"); tmp.width = W; tmp.height = H;
+  const t = tmp.getContext("2d");
+  const r = rng(11);
+  const X = x => (x - ox) * S * W, Y = y => (y - oy) * S * H;
+  for (const road of ROADS) for (let n = 0; n < road.w; n++) {
+    t.clearRect(0, 0, W, H);
+    t.strokeStyle = "#fff"; t.lineWidth = Math.max(1.6, 1.6 * S * W / 620); t.lineJoin = t.lineCap = "round";
+    const j = 0.006 / Math.sqrt(S);
+    t.beginPath();
+    road.p.forEach(([x, y], i) => {
+      const px = X(x + (r() - .5) * j), py = Y(y + (r() - .5) * j);
+      if (i === 0) t.moveTo(px, py);
+      else { const [qx, qy] = road.p[i-1]; t.quadraticCurveTo(X((qx + x) / 2 + (r() - .5) * .02), Y((qy + y) / 2 + (r() - .5) * .02), px, py); }
+    });
+    t.stroke();
+    const d = t.getImageData(0, 0, W, H).data;
+    for (let i = 0; i < acc.length; i++) acc[i] += d[i * 4 + 3] / 255;
+  }
+  const vals = []; for (const v of acc) if (v > 0.05) vals.push(v);
+  vals.sort((a, b) => a - b);
+  const top = vals[Math.floor(vals.length * 0.97)] || 1;
+  const out = ctx.createImageData(W, H);
+  for (let i = 0; i < acc.length; i++) {
+    const v = acc[i];
+    if (v <= 0.05) continue;
+    const lvl = Math.min(1, Math.log(1 + v) / Math.log(1 + top));
+    const [cr, cg, cb] = pal(palette, lvl);
+    out.data[i*4] = cr * 255; out.data[i*4+1] = cg * 255; out.data[i*4+2] = cb * 255;
+    out.data[i*4+3] = 255 * Math.min(1, v * 1.5) * (0.55 + 0.45 * lvl);
+  }
+  const layer = document.createElement("canvas"); layer.width = W; layer.height = H;
+  layer.getContext("2d").putImageData(out, 0, 0);
+  ctx.globalCompositeOperation = "lighter";
+  ctx.filter = "blur(5px)"; ctx.globalAlpha = .9; ctx.drawImage(layer, 0, 0);
+  ctx.filter = "blur(1.5px)"; ctx.globalAlpha = 1; ctx.drawImage(layer, 0, 0);
+  ctx.drawImage(layer, 0, 0);
+  ctx.filter = "none"; ctx.globalCompositeOperation = "source-over";
+  if (opts.track) track(ctx, X, Y, S);
+}
+
+// One activity's track: orange line, green start, red finish
+function track(ctx, X, Y, S) {
+  const pts = [[.40,.47],[.33,.60],[.28,.66],[.25,.74],[.30,.80],[.36,.78],[.40,.70],[.42,.58],[.46,.50]];
+  ctx.strokeStyle = "#ff6a2b"; ctx.lineWidth = 3.2; ctx.lineJoin = ctx.lineCap = "round";
+  ctx.shadowColor = "rgba(0,0,0,.8)"; ctx.shadowBlur = 4;
+  ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y))); ctx.stroke();
+  ctx.shadowBlur = 0;
+  for (const [p, c] of [[pts[0], "#4dff66"], [pts[pts.length-1], "#ff3333"]]) {
+    ctx.fillStyle = c; ctx.beginPath(); ctx.arc(X(p[0]), Y(p[1]), 6, 0, 7); ctx.fill();
+    ctx.strokeStyle = "#111"; ctx.lineWidth = 1.5; ctx.stroke();
+  }
+}
+
+heat(document.getElementById("m1"), "ember", { seed: 7 });
+heat(document.getElementById("m2"), "ember", { seed: 7, zoom: 1.9, ox: .14, oy: .40, track: true });
+heat(document.getElementById("p1"), "ember", { seed: 3, zoom: 1.6, ox: .28, oy: .22 });
+heat(document.getElementById("p2"), "ice",   { seed: 3, zoom: 1.6, ox: .28, oy: .22 });
+heat(document.getElementById("p3"), "jade",  { seed: 3, zoom: 1.6, ox: .28, oy: .22 });
+
+// palette strips on the buttons
+["ember","ice","jade"].forEach((p, i) => {
+  const s = document.getElementById("s" + (i + 1));
+  const stops = []; for (let k = 0; k <= 7; k++) { const c = pal(p, k / 7).map(v => Math.round(v * 255)); stops.push(`rgb(${c}) ${k/7*100}%`); }
+  s.style.background = `linear-gradient(90deg, ${stops.join(",")})`;
+});
+
+// 14 days of made-up distances
+const km = [4.1, 0, 8.3, 12.6, 3.2, 0, 21.4, 9.8, 6.5, 0, 14.2, 7.7, 11.0, 8.4];
+const kmTop = Math.max(...km);
+const bars = document.getElementById("bars"), days = document.getElementById("days");
+km.forEach((v, i) => {
+  const b = document.createElement("div");
+  b.style.height = Math.max(1, v / kmTop * 70) + "px"; if (!v) b.className = "z"; bars.appendChild(b);
+  const d = document.createElement("span"); d.textContent = String(17 + i).padStart(2, "0"); days.appendChild(d);
+});
+document.title = "ready";
+</script>
+</body>
+</html>
