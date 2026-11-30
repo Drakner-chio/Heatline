@@ -6,7 +6,7 @@ Everything that is only relevant for working on Heatline. The player-facing desc
 
 Same as Gatherline: **Actions → Release → Run workflow**, enter a version like `0.1.0` or `0.1.0-beta1`. The workflow runs the tests, creates the tag, builds the zip with the [BigWigs Packager](https://github.com/BigWigsMods/packager) (`.pkgmeta`: no libraries; `README.md`, `docs/`, `tests/`, `tools/` and `media/icon-400.png` stay out of the zip; `## Version: @project-version@` comes from the tag; `CHANGELOG.md` is the release notes) and attaches it to a GitHub release. Or push a tag `v0.1.0` yourself.
 
-Stores: add `## X-Curse-Project-ID: …` (and/or `## X-Wago-ID: …`) to `Heatline.toc` once the project exists, and the secrets `CF_API_KEY` / `WAGO_API_TOKEN` under *Settings → Secrets and variables → Actions*. Game version on CurseForge: WoW Forever only. The CurseForge description is [`curseforge.md`](curseforge.md), the logo (400 × 400) `media/icon-400.png`.
+Stores: CurseForge project 1842566 (`## X-Curse-Project-ID` in `Heatline.toc`, secret `CF_API_KEY` set). For Wago add `## X-Wago-ID: …` and the secret `WAGO_API_TOKEN` under *Settings → Secrets and variables → Actions*. Game version on CurseForge: WoW Forever only. The CurseForge description is [`curseforge.md`](curseforge.md), the logo (400 × 400) `media/icon-400.png`.
 
 ## Tests
 

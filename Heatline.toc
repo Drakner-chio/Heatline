@@ -9,6 +9,7 @@
 ## SavedVariablesPerCharacter: HeatlineCharDB
 ## X-License: MIT
 ## X-Website: https://github.com/Drakner-chio/Heatline
+## X-Curse-Project-ID: 1842566
 ## X-Category: Map
 
 Locale.lua
