@@ -186,6 +186,17 @@ end
 function WorldMapFrame:AddDataProvider(p) self.provider = p p:OnAdded(self) end
 function OpenWorldMap(mapID) WorldMapFrame:Show() WorldMapFrame:SetMapID(mapID) end
 
+-- The addon's files run in this environment: reads go to the real globals,
+-- and every global they assign is noted in GLOBAL_WRITES (taint check)
+GLOBAL_WRITES = {}
+ADDON_ENV = setmetatable({}, {
+    __index = _G,
+    __newindex = function(_, k, v)
+        GLOBAL_WRITES[k] = true
+        _G[k] = v
+    end,
+})
+
 -- Loads the addon's files in TOC order with (name, namespace)
 function LoadAddon()
     NS = {}
@@ -195,6 +206,7 @@ function LoadAddon()
     end
     for _, f in ipairs(files) do
         local chunk = assert(loadfile(f))
+        setfenv(chunk, ADDON_ENV)
         chunk("Heatline", NS)
     end
     return NS

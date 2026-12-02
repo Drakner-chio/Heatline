@@ -195,7 +195,6 @@ end
 
 -- Yes/No question; onYes() on Yes
 function T.Confirm(text, onYes)
-    StaticPopupDialogs = StaticPopupDialogs or {}
     StaticPopupDialogs.HEATLINE_CONFIRM = {
         text = "%s", button1 = L["Yes"], button2 = L["No"],
         OnAccept = function() onYes() end,
@@ -206,7 +205,6 @@ end
 
 -- Asks for a text; onOK(text) on OK
 function T.AskText(text, start, onOK)
-    StaticPopupDialogs = StaticPopupDialogs or {}
     StaticPopupDialogs.HEATLINE_TEXT = {
         text = "%s", button1 = L["OK"], button2 = L["Cancel"], hasEditBox = true, maxLetters = 60,
         OnShow = function(self)

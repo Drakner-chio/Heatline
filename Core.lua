@@ -426,7 +426,6 @@ BINDING_NAME_HEATLINE_WINDOW = L["Open the window"]
 
 SLASH_HEATLINE1 = "/heat"
 SLASH_HEATLINE2 = "/heatline"
-SlashCmdList = SlashCmdList or {}
 SlashCmdList.HEATLINE = function(msg) HL:Slash(msg) end
 
 ---------------------------------------------------------------------------

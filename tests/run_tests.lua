@@ -718,6 +718,20 @@ LOCALE = "deDE"
 Eq(NS.L["Chosen activities"], "Gewählte Touren")
 LOCALE = "enUS"
 
+---------------------------------------------------------------------------
+Step("no writes to the game's own globals (taint)")
+-- Assigning a Blizzard global, even to itself ("X = X or {}"), marks it as
+-- touched by Heatline; secure code that reads it later (a macro running a
+-- slash command, popups) is then blocked and the game blames Heatline.
+-- tests/wowstub.lua records every global the addon's files assign.
+local OURS = { HeatlineDB = true, HeatlineCharDB = true, HeatlinePinMixin = true }
+for name in pairs(GLOBAL_WRITES) do
+    if not (OURS[name] or name:match("^SLASH_HEATLINE") or name:match("^BINDING_[%u_]*HEATLINE")) then
+        error("Heatline assigns the game's global " .. name)
+    end
+end
+True(GLOBAL_WRITES.SLASH_HEATLINE1 and SlashCmdList.HEATLINE, "slash command in the game's own table")
+
 Step("clearing")
 HL.char.maps[1] = HL.char.maps[1] or Grid.New(2000, 1000)
 HL:ClearZone(1)

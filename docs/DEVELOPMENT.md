@@ -14,7 +14,7 @@ Stores: CurseForge project 1842566 (`## X-Curse-Project-ID` in `Heatline.toc`, s
 lua5.1 tests/run.lua
 ```
 
-Also run by GitHub Actions on every push (`tests.yml`) and before every release. `tests/wowstub.lua` fakes the game: frames take any method (a field never set reads as a no-op function), sliders and scroll frames remember values, `C_Map` with three maps (1 Testland 2000 × 1000 yards inside 10 Continent at its left half, 2 Otherland 1000 × 1000), the player's position in `POS`, `NOW` (GetTime) and `CLOCK` (time()), tickers kept in `TICKERS`, and a world map that builds pins from the mixin.
+Also run by GitHub Actions on every push (`tests.yml`) and before every release. `tests/wowstub.lua` fakes the game and loads the addon's files in an environment that notes every global they assign (`GLOBAL_WRITES`); a test fails if Heatline assigns any of the game's own globals (taint: even `SlashCmdList = SlashCmdList or {}` gets macros blocked). It fakes: frames take any method (a field never set reads as a no-op function), sliders and scroll frames remember values, `C_Map` with three maps (1 Testland 2000 × 1000 yards inside 10 Continent at its left half, 2 Otherland 1000 × 1000), the player's position in `POS`, `NOW` (GetTime) and `CLOCK` (time()), tickers kept in `TICKERS`, and a world map that builds pins from the mixin.
 
 ## Testing in the game
 

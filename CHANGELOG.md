@@ -7,6 +7,7 @@
   - **Chosen activities:** a box on every activity in the list – tick the ones the heatmap should show.
 - The filters (time range, way of travel) moved from the settings to the new *Heatmap* page; the buttons on the world map go through the new ranges too.
 - Fix: after a loading screen, a port within the same zone could count as distance.
+- Fix: macros that set raid target markers (`/tm`) and other secure slash commands could be blocked with "Heatline tried to call the protected function SetRaidTarget()". Heatline no longer touches the game's own `SlashCmdList` and `StaticPopupDialogs`.
 
 ## 0.2.0
 
