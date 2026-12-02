@@ -99,7 +99,9 @@ function R:Tick(now, clock)
         last.t = now
         return
     end
-    if d > max(self.JUMP_MIN, dt * self.MAX_SPEED) then
+    -- too far for the time between readings: a port. Readings come every
+    -- second, so a long gap (loading screen) doesn't make a long jump count.
+    if d > max(self.JUMP_MIN, min(dt, self.INTERVAL * 3) * self.MAX_SPEED) then
         self:Break()
         self.last = { map = mapID, x = x, y = y, t = now }
         return

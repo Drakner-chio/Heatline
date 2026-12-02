@@ -11,7 +11,7 @@
 - **Records by itself.** Once a second Heatline notes where you are. Standing still, loading screens, hearthstones and ports don't count; flight paths only if you want them to.
 - **Heatmap on the world map.** The ways you take often glow hot, the ones you took once stay cool. Three colour schemes (Ember, Ice, Jade), opacity, map darkening and dot size are adjustable. Zoom in for more detail; continents show the heat of all their zones.
 - **Activities.** Each outing becomes an activity with a name like *Evening ride in The Barrens*, distance, time moving and how far you went on foot, mounted, swimming or flying. Show its track on the map, rename it or delete it. A break of 10 minutes (adjustable) starts a new one.
-- **Filters.** Show only a time range (30 days, 7 days, today) or one way of travel (on foot, mounted, swimming, flying) – right on the world map.
+- **Filters.** Show only a time range (30 days, 7 days, today), **days you pick in a calendar**, **activities you tick**, or one way of travel (on foot, mounted, swimming, flying) – on the window's *Heatmap* page or right on the world map.
 - **By hand, if you like.** Start, stop and pause activities yourself (window, `/heat start|stop|pause` or key bindings), or turn off automatic activities altogether.
 - **Statistics.** Total distance and time, records (longest activity, longest time, best day), the last 14 days as a chart, this week, and your top zones with how much of each you've explored.
 - **Per character.** Every character has its own heatmap and statistics; the settings are shared.

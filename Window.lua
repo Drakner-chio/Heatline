@@ -17,6 +17,7 @@ HL.ui = {}
 ---------------------------------------------------------------------------
 local PAGES = {
     { key = "activities", title = "Activities", sub = "Your trips, newest first", icon = "Interface\\Icons\\Ability_Tracking" },
+    { key = "heatmap", title = "Heatmap", sub = "What the world map shows", icon = "Interface\\Icons\\INV_Misc_Map_01" },
     { key = "stats", title = "Statistics", sub = "Totals, records and your zones", icon = "Interface\\Icons\\INV_Misc_Note_05" },
     { key = "settings", title = "Settings", sub = "Recording and the heatmap", icon = "Interface\\Icons\\INV_Misc_Gear_01" },
 }
@@ -107,6 +108,7 @@ function HL:BuildWindow()
 
     self.window = f
     self:BuildActivities(f.pages.activities)
+    self:BuildHeatmapPage(f.pages.heatmap)
     self:BuildStats(f.pages.stats)
     self:BuildSettings(f.pages.settings)
     f:SetScript("OnShow", function() HL:RefreshWindow() end)
@@ -171,9 +173,26 @@ local function NewRow(content)
     r.strip:SetPoint("TOPLEFT") r.strip:SetPoint("BOTTOMLEFT")
     r.strip:SetWidth(3)
     r.strip:SetColorTexture(unpack(C.accent))
+    -- the box: this activity on the heatmap (filter "Chosen activities")
+    r.pick = CreateFrame("Button", nil, r)
+    r.pick:SetSize(14, 14)
+    r.pick:SetPoint("TOPLEFT", 12, -10)
+    r.pick.bg = T.Fill(r.pick, C.track, "ARTWORK")
+    T.Border(r.pick, C.btnEdge)
+    r.pick.tick = T.Text(r.pick, nil, 12)
+    r.pick.tick:SetText("x")
+    r.pick.tick:SetPoint("CENTER", 0, 1)
+    r.pick:SetScript("OnClick", function() HL:PickActivity(r.id) end)
+    r.pick:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:AddLine(L["Show on the heatmap"])
+        GameTooltip:AddLine(L["The heatmap then shows only the chosen activities."], 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    r.pick:SetScript("OnLeave", function() GameTooltip:Hide() end)
     r.name = T.Text(r, nil, 14)
-    r.name:SetPoint("TOPLEFT", 12, -8)
-    r.name:SetWidth(240)
+    r.name:SetPoint("TOPLEFT", 34, -8)
+    r.name:SetWidth(218)
     r.name:SetWordWrap(false)
     r.info = T.Text(r, nil, 12, C.muted)
     r.info:SetPoint("TOPLEFT", 12, -26)
@@ -222,6 +241,10 @@ local function FillRow(r, a, running)
     r.strip:SetShown(HL.shownActivity == a.id)
     r.bg:SetColorTexture(unpack(HL.shownActivity == a.id and C.cardHi or C.card))
     r.map:SetLabel(HL.shownActivity == a.id and "Hide" or "Map")
+    r.picked = a.pick and true or false
+    r.pick.bg:SetColorTexture(unpack(r.picked and C.accent or C.track))
+    r.pick.tick:SetShown(r.picked)
+    r.pick.tick:SetTextColor(0.08, 0.05, 0.03)
 end
 
 local BAR_H = 36
@@ -287,6 +310,193 @@ function HL:BuildActivities(page)
         for i = #list + 1, #rows do rows[i]:Hide() end
         content:SetHeight(math.max(1, #list * (ROW_H + ROW_GAP)))
         empty:SetShown(#list == 0)
+    end
+end
+
+---------------------------------------------------------------------------
+-- Heatmap: what the world map shows (time range, way of travel, days)
+---------------------------------------------------------------------------
+local CELL_W, CELL_H, CELL_GAP = 58, 34, 3
+local WEEKDAYS = { "Mo", "Tu", "We", "Th", "Fr", "Sa", "Su" }
+local MONTHS = { "January", "February", "March", "April", "May", "June", "July",
+    "August", "September", "October", "November", "December" }
+
+-- Days of a month for the calendar: list of { key, day } with the weekday
+-- of the 1st (1 = Monday) and the number of days
+function HL.MonthDays(year, month)
+    local first = time({ year = year, month = month, day = 1, hour = 12 })
+    local wday = tonumber(date("%w", first)) or 0          -- 0 = Sunday
+    local lastDay = tonumber(date("%d", time({ year = year, month = month + 1, day = 0, hour = 12 })))
+    local out = {}
+    for d = 1, lastDay do
+        out[d] = HL.DayKey(time({ year = year, month = month, day = d, hour = 12 }))
+    end
+    return out, (wday + 6) % 7 + 1
+end
+
+function HL:BuildHeatmapPage(page)
+    local sf, content = T.Scroll(page, PAGE_W, BODY_H - 16)
+    sf:SetPoint("TOPLEFT")
+    local ui = {}
+    self.ui.heatmap = ui
+    local y = 0
+
+    -- time range and way of travel
+    local filt = T.Card(content, "Filter", PAGE_W, 128)
+    filt:SetPoint("TOPLEFT", 0, y)
+    ui.filters = { range = {}, mode = {} }
+    local function Buttons(which, list, names, top, perRow)
+        local x0 = 110
+        local w = math.floor((PAGE_W - 12 - x0) / perRow) - 4
+        for i, v in ipairs(list) do
+            local col = (i - 1) % perRow
+            local row = math.floor((i - 1) / perRow)
+            local b = T.Button(filt, names[v], w, 22)
+            b:SetPoint("TOPLEFT", x0 + col * (w + 4), top - row * 26)
+            b:SetScript("OnClick", function() HL:SetFilter(which, v) end)
+            ui.filters[which][v] = b
+        end
+    end
+    local l1 = T.Text(filt, "Time range", 13)
+    l1:SetPoint("TOPLEFT", 12, -34)
+    Buttons("range", HL.RANGES, HL.RANGE_NAMES, -30, 3)
+    local l2 = T.Text(filt, "Way of travel", 13)
+    l2:SetPoint("TOPLEFT", 12, -100)
+    Buttons("mode", HL.FILTER_MODES, HL.FILTER_MODE_NAMES, -96, 5)
+    y = y - 128 - 8
+
+    -- the calendar
+    local calH = 30 + 26 + 18 + 6 * (CELL_H + CELL_GAP) + 40
+    local cal = T.Card(content, "Days", PAGE_W, calH)
+    cal:SetPoint("TOPLEFT", 0, y)
+    local now = date("*t", time())
+    ui.year, ui.month = now.year, now.month
+    local prev = T.Button(cal, nil, 26, 22)
+    prev.label:SetText("<")
+    prev:SetPoint("TOPLEFT", 12, -30)
+    local nextB = T.Button(cal, nil, 26, 22)
+    nextB.label:SetText(">")
+    nextB:SetPoint("TOPLEFT", 12 + 26 + 6 + 160 + 6, -30)
+    ui.monthText = T.Text(cal, nil, 14)
+    ui.monthText:SetPoint("LEFT", prev, "RIGHT", 6, 0)
+    ui.monthText:SetWidth(160)
+    ui.monthText:SetJustifyH("CENTER")
+    ui.summary = T.Text(cal, nil, 12, C.muted)
+    ui.summary:SetPoint("TOPRIGHT", -12, -34)
+    ui.summary:SetJustifyH("RIGHT")
+    local function Move(delta)
+        ui.month = ui.month + delta
+        if ui.month < 1 then ui.month, ui.year = 12, ui.year - 1 end
+        if ui.month > 12 then ui.month, ui.year = 1, ui.year + 1 end
+        page:Refresh()
+    end
+    prev:SetScript("OnClick", function() Move(-1) end)
+    nextB:SetScript("OnClick", function() Move(1) end)
+    ui.prev, ui.next = prev, nextB
+
+    local gx = math.floor((PAGE_W - 7 * (CELL_W + CELL_GAP)) / 2)
+    for i, wd in ipairs(WEEKDAYS) do
+        local t = T.Text(cal, wd, 11, C.faint)
+        t:SetPoint("TOPLEFT", gx + (i - 1) * (CELL_W + CELL_GAP), -60)
+        t:SetWidth(CELL_W)
+        t:SetJustifyH("CENTER")
+    end
+    ui.cells = {}
+    for i = 1, 42 do
+        local col, row = (i - 1) % 7, math.floor((i - 1) / 7)
+        local c = CreateFrame("Button", nil, cal)
+        c:SetSize(CELL_W, CELL_H)
+        c:SetPoint("TOPLEFT", gx + col * (CELL_W + CELL_GAP), -78 - row * (CELL_H + CELL_GAP))
+        c.bg = T.Fill(c, C.cardHi)
+        c.edge = T.Border(c, C.line)
+        c.num = T.Text(c, nil, 12)
+        c.num:SetPoint("TOPLEFT", 4, -3)
+        c.dist = T.Text(c, nil, 10, C.muted)
+        c.dist:SetPoint("BOTTOMRIGHT", -4, 3)
+        c.dist:SetJustifyH("RIGHT")
+        local hl = c:CreateTexture(nil, "HIGHLIGHT")
+        hl:SetAllPoints()
+        hl:SetColorTexture(1, 1, 1, 0.08)
+        c:SetScript("OnClick", function(self)
+            if self.key then HL:PickDay(self.key, IsShiftKeyDown and IsShiftKeyDown()) end
+        end)
+        c:SetScript("OnEnter", function(self)
+            if not self.key then return end
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:AddLine(HL.DayText(self.key))
+            GameTooltip:AddLine(HL.Distance(HL.char.days[self.key] or 0), 1, 1, 1)
+            GameTooltip:AddLine(L["Click: choose the day. Shift-click: every day up to here."], 0.7, 0.7, 0.7, true)
+            GameTooltip:Show()
+        end)
+        c:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        ui.cells[i] = c
+    end
+
+    local by = -78 - 6 * (CELL_H + CELL_GAP) - 6
+    local function Quick(label, x, fn)
+        local b = T.Button(cal, label, 120, 22)
+        b:SetPoint("TOPLEFT", x, by)
+        b:SetScript("OnClick", fn)
+        return b
+    end
+    ui.week = Quick("This week", 12, function()
+        local t = time()
+        local back = ((tonumber(date("%w", t)) or 0) + 6) % 7
+        HL:PickDays(HL.DayRange(HL.DayKey(t - back * 86400), HL.DayKey(t)))
+    end)
+    ui.wholeMonth = Quick("Whole month", 138, function()
+        HL:PickDays((HL.MonthDays(ui.year, ui.month)))
+    end)
+    ui.clear = Quick("Clear", 264, function() HL:PickDays(nil) end)
+    y = y - calH
+    content:SetHeight(-y)
+
+    function page:Refresh()
+        local db = HL.db
+        for which, buttons in pairs(ui.filters) do
+            local cur = which == "range" and db.filterRange or db.filterMode
+            for v, b in pairs(buttons) do b:SetPrimary(v == cur) end
+        end
+        ui.monthText:SetText(L[MONTHS[ui.month]] .. " " .. ui.year)
+        local n, yards = HL:PickedDayCount()
+        if n == 0 then
+            ui.summary:SetText(L["No days chosen"])
+        elseif n == 1 then
+            ui.summary:SetText(string.format(L["1 day chosen, %s"], HL.Distance(yards)))
+        else
+            ui.summary:SetText(string.format(L["%d days chosen, %s"], n, HL.Distance(yards)))
+        end
+        local keys, first = HL.MonthDays(ui.year, ui.month)
+        local today = HL.DayKey(time())
+        local top = 1
+        for _, k in ipairs(keys) do top = math.max(top, HL.char.days[k] or 0) end
+        for i, c in ipairs(ui.cells) do
+            local d = i - first + 1
+            local key = keys[d]
+            c.key = key
+            c:SetShown(key ~= nil)
+            if key then
+                local yards = HL.char.days[key] or 0
+                local picked = HL.char.pickDays[key]
+                c.picked = picked and true or false
+                c.num:SetText(d)
+                c.dist:SetText(yards >= 1 and HL.Distance(yards) or "")
+                if picked then
+                    c.bg:SetColorTexture(unpack(C.accent))
+                    c.num:SetTextColor(0.08, 0.05, 0.03)
+                    c.dist:SetTextColor(0.2, 0.1, 0.05)
+                else
+                    -- days you were out glow a little, by distance
+                    local f = yards > 0 and (0.25 + 0.5 * yards / top) or 0
+                    c.bg:SetColorTexture(0.098 + (0.45 - 0.098) * f, 0.106 + (0.2 - 0.106) * f, 0.122 + (0.1 - 0.122) * f, 1)
+                    local tc = yards > 0 and C.text or C.faint
+                    c.num:SetTextColor(tc[1], tc[2], tc[3])
+                    c.dist:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
+                end
+                local ec = key == today and C.accent or C.line
+                for _, e in ipairs(c.edge) do e:SetColorTexture(unpack(ec)) end
+            end
+        end
     end
 end
 
@@ -489,26 +699,6 @@ function HL:BuildSettings(page)
     end
     y = y - 214 - 8
 
-    local filt = T.Card(content, "Filter", PAGE_W, 98)
-    filt:SetPoint("TOPLEFT", 0, y)
-    ui.filters = { range = {}, mode = {} }
-    local function Row(which, label, list, names, top)
-        local l = T.Text(filt, label, 13)
-        l:SetPoint("TOPLEFT", 12, top - 4)
-        local x = 110
-        local w = math.floor((PAGE_W - 12 - x) / #list) - 4
-        for _, v in ipairs(list) do
-            local b = T.Button(filt, names[v], w, 22)
-            b:SetPoint("TOPLEFT", x, top)
-            b:SetScript("OnClick", function() HL:SetFilter(which, v) end)
-            ui.filters[which][v] = b
-            x = x + w + 4
-        end
-    end
-    Row("range", "Time range", HL.RANGES, HL.RANGE_NAMES, -30)
-    Row("mode", "Way of travel", HL.FILTER_MODES, HL.FILTER_MODE_NAMES, -60)
-    y = y - 98 - 8
-
     local more = T.Card(content, "More", PAGE_W, 92)
     more:SetPoint("TOPLEFT", 0, y)
     ui.minimap = T.Switch(more, "Minimap button", function(on) HL.db.minimap = on HL:UpdateMinimapButton() end)
@@ -543,10 +733,6 @@ function HL:BuildSettings(page)
         for key, b in pairs(ui.palettes) do b:SetPrimary(db.palette == key) end
         ui.minimap:SetOn(db.minimap)
         ui.auto:SetOn(db.autoActivities)
-        for which, buttons in pairs(ui.filters) do
-            local cur = which == "range" and db.filterRange or db.filterMode
-            for v, b in pairs(buttons) do b:SetPrimary(v == cur) end
-        end
     end
 end
 

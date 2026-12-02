@@ -13,8 +13,9 @@ HL.MAX_ACTIVITIES = 300
 HL.dataVersion = 0   -- goes up with every change to the recorded data
 
 -- Heatmap filters, in the order the buttons go through them
-HL.RANGES = { "all", "30d", "7d", "today" }
-HL.RANGE_NAMES = { all = "All time", ["30d"] = "30 days", ["7d"] = "7 days", today = "Today" }
+HL.RANGES = { "all", "30d", "7d", "today", "days", "picked" }
+HL.RANGE_NAMES = { all = "All time", ["30d"] = "30 days", ["7d"] = "7 days", today = "Today",
+    days = "Chosen days", picked = "Chosen activities" }
 HL.FILTER_MODES = { "all", "foot", "mount", "swim", "fly" }
 HL.FILTER_MODE_NAMES = { all = "All travel", foot = "On foot", mount = "Mounted", swim = "Swimming", fly = "Flying" }
 
@@ -49,6 +50,7 @@ local function NewChar()
         days = {},          -- ["2026-11-30"] = yards
         records = {},       -- yards / moving = { v = number, id = activity id, when = time }
         nextID = 1,
+        pickDays = {},      -- ["2026-11-30"] = true: days chosen for the heatmap
     }
 end
 HL.NewChar = NewChar
@@ -286,6 +288,83 @@ function HL:CycleFilter(which, step)
     i = (i - 1 + (step or 1)) % #list + 1
     self.db[key] = list[i]
     self:Changed()
+end
+
+---------------------------------------------------------------------------
+-- Choosing days and activities for the heatmap
+---------------------------------------------------------------------------
+
+-- Every day key from day key `a` to `b` (either order), at most 400
+function HL.DayRange(a, b)
+    local function T(key)
+        local y, m, d = key:match("^(%d+)-(%d+)-(%d+)$")
+        return time({ year = tonumber(y), month = tonumber(m), day = tonumber(d), hour = 12 })
+    end
+    local ta, tb = T(a), T(b)
+    if ta > tb then ta, tb = tb, ta end
+    local out = {}
+    local t = ta
+    while t <= tb + 3600 and #out < 400 do
+        out[#out + 1] = HL.DayKey(t)
+        t = t + 86400
+    end
+    return out
+end
+
+-- Clicking a day: chooses or unchooses it; with `range` every day from the
+-- day clicked before. Switches the heatmap to the chosen days.
+function HL:PickDay(key, range)
+    local days = self.char.pickDays
+    if range and self.dayAnchor then
+        for _, k in ipairs(HL.DayRange(self.dayAnchor, key)) do days[k] = true end
+    else
+        days[key] = not days[key] or nil
+    end
+    self.dayAnchor = key
+    self.db.filterRange = "days"
+    self:Changed()
+end
+
+-- Chooses exactly these days (list of day keys); nil or {} clears
+function HL:PickDays(list)
+    local days = {}
+    for _, k in ipairs(list or {}) do days[k] = true end
+    self.char.pickDays = days
+    self.dayAnchor = nil
+    if list and #list > 0 then self.db.filterRange = "days" end
+    self:Changed()
+end
+
+function HL:PickedDayCount()
+    local n, yards = 0, 0
+    for k in pairs(self.char.pickDays) do
+        n = n + 1
+        yards = yards + (self.char.days[k] or 0)
+    end
+    return n, yards
+end
+
+-- An activity on the heatmap or not; choosing one switches the heatmap to
+-- the chosen activities
+function HL:PickActivity(id)
+    local a = self:FindActivity(id)
+    if not a then return end
+    a.pick = not a.pick or nil
+    if a.pick then self.db.filterRange = "picked" end
+    self:Changed()
+end
+
+-- Is the activity in the time range set?
+function HL:ActivityInRange(a, range, from)
+    if range == "picked" then return a.pick and true or false end
+    if range == "days" then
+        local days = self.char.pickDays
+        for _, k in ipairs(HL.DayRange(HL.DayKey(a.start or 0), HL.DayKey(a.stop or a.start or 0))) do
+            if days[k] then return true end
+        end
+        return false
+    end
+    return (a.stop or a.start or 0) >= (from or 0)
 end
 
 function HL:SetFilter(which, value)

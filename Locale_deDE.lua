@@ -134,4 +134,24 @@ ns.TRANSLATIONS.deDE = {
     ["Open the window"] = "Fenster öffnen",
     ["Commands: /heat (window), /heat start, /heat stop, /heat pause, /heat rec (recording on/off), /heat map (heatmap on/off), /heat stats"] =
         "Befehle: /heat (Fenster), /heat start, /heat stop, /heat pause, /heat rec (Aufzeichnung an/aus), /heat map (Heatmap an/aus), /heat stats",
+
+    -- 0.3: choosing days and activities
+    ["What the world map shows"] = "Was die Weltkarte zeigt",
+    ["Chosen days"] = "Gewählte Tage",
+    ["Chosen activities"] = "Gewählte Touren",
+    ["Days"] = "Tage",
+    ["This week"] = "Diese Woche",
+    ["Whole month"] = "Ganzer Monat",
+    ["Clear"] = "Leeren",
+    ["%d days chosen, %s"] = "%d Tage gewählt, %s",
+    ["No days chosen"] = "Keine Tage gewählt",
+    ["1 day chosen, %s"] = "1 Tag gewählt, %s",
+    ["Click: choose the day. Shift-click: every day up to here."] =
+        "Klick: Tag wählen. Shift-Klick: alle Tage bis hierhin.",
+    ["Show on the heatmap"] = "Auf der Heatmap zeigen",
+    ["The heatmap then shows only the chosen activities."] = "Die Heatmap zeigt dann nur die gewählten Aktivitäten.",
+    ["Mo"] = "Mo", ["Tu"] = "Di", ["We"] = "Mi", ["Th"] = "Do", ["Fr"] = "Fr", ["Sa"] = "Sa", ["Su"] = "So",
+    ["January"] = "Januar", ["February"] = "Februar", ["March"] = "März", ["April"] = "April",
+    ["May"] = "Mai", ["June"] = "Juni", ["July"] = "Juli", ["August"] = "August",
+    ["September"] = "September", ["October"] = "Oktober", ["November"] = "November", ["December"] = "Dezember",
 }

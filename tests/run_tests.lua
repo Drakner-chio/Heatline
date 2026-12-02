@@ -127,6 +127,14 @@ Walk(3, 0, 7)
 Near(c.total.yards, before + 21, 0.01, "walking on counts")
 Eq(#a.segs, 2, "new track segment after the port")
 
+Step("a long gap doesn't turn a port into a walk")
+NOW = NOW + 30            -- e.g. a loading screen
+POS.y = POS.y + 0.4       -- 400 yards on
+before = c.total.yards
+Tick()
+Eq(c.total.yards, before, "400 yards after 31 seconds is a port")
+Walk(1, 0, -1)
+
 Step("flight paths")
 PLAYER.taxi = true
 local cells = e.n
@@ -500,7 +508,7 @@ Eq(HL.rangeButton.label:GetText(), "30 days")
 True(HL.rangeButton.primary, "highlighted while filtering")
 HL.rangeButton:Click("RightButton")
 HL.rangeButton:Click("RightButton")
-Eq(HL.db.filterRange, "today", "back wraps around")
+Eq(HL.db.filterRange, "picked", "back wraps around")
 HL.modeButton:Click("LeftButton")
 Eq(HL.db.filterMode, "foot")
 HL:SetFilter("range", "all") HL:SetFilter("mode", "all")
@@ -591,10 +599,12 @@ s = HL.ui.settings
 s.auto:Click()
 Eq(HL.db.autoActivities, false, "switch")
 s.auto:Click()
-s.filters.range["7d"]:Click()
+HL:ShowPage("heatmap")
+local hm = HL.ui.heatmap
+hm.filters.range["7d"]:Click()
 Eq(HL.db.filterRange, "7d")
-True(s.filters.range["7d"].primary and not s.filters.range.all.primary, "chosen one highlighted")
-s.filters.mode.mount:Click()
+True(hm.filters.range["7d"].primary and not hm.filters.range.all.primary, "chosen one highlighted")
+hm.filters.mode.mount:Click()
 Eq(HL.db.filterMode, "mount")
 HL:SetFilter("range", "all") HL:SetFilter("mode", "all")
 True(BINDING_NAME_HEATLINE_STARTSTOP and BINDING_HEADER_HEATLINE, "key bindings")
@@ -612,6 +622,101 @@ HeatlineDB.filterRange, HeatlineDB.filterMode = "forever", 3
 HL:LoadSettings()
 Eq(HL.db.filterRange, "all", "bad range repaired")
 Eq(HL.db.filterMode, "all", "bad mode repaired")
+
+
+---------------------------------------------------------------------------
+Step("choosing days")
+HL:ClearAll()
+c = HL.char
+local dayA = CLOCK
+POS.map, POS.x, POS.y = 1, 0.3, 0.3
+Tick() Walk(20, 7)                       -- day A: 140 yards west
+CLOCK = CLOCK + 86400 * 2                -- two days later: a new activity
+NOW = NOW + 100
+POS.x, POS.y = 0.7, 0.7
+Tick() Walk(20, 0, 7)                    -- day C: 140 yards east
+R:Finish()
+Eq(#c.activities, 2, "two activities")
+local keyA, keyC = HL.DayKey(dayA), HL.DayKey(CLOCK)
+local keyB = HL.DayKey(dayA + 86400)
+Eq(#HL.DayRange(keyA, keyC), 3, "three days from A to C")
+Eq(HL.DayRange(keyC, keyA)[1], keyA, "either order")
+HL:SetFilter("range", "all")
+HL:PickDay(keyA)
+Eq(HL.db.filterRange, "days", "picking a day switches the filter")
+local gA = HL:HeatGrids()[1]
+True(gA and gA.n > 0, "day A shown")
+local onlyA = gA.n
+HL:PickDay(keyC)
+True(HL:HeatGrids()[1].n > onlyA, "A and C")
+HL:PickDay(keyA)
+Eq(c.pickDays[keyA], nil, "second click unchooses")
+True(HL:HeatGrids()[1].n < onlyA * 2 + 5, "only C now")
+HL:PickDays(nil)
+Eq(next(HL:HeatGrids()), nil, "no days: nothing")
+HL:PickDay(keyA)
+HL:PickDay(keyC, true)
+True(c.pickDays[keyA] and c.pickDays[keyB] and c.pickDays[keyC], "shift-click: the days between too")
+local n, yards = HL:PickedDayCount()
+Eq(n, 3) Near(yards, 280, 0.01, "their distance")
+HL:PickDays({ keyB })
+Eq(next(HL:HeatGrids()), nil, "a day without activities")
+
+Step("choosing activities")
+HL:SetFilter("range", "all")
+local first, second = c.activities[2], c.activities[1]
+HL:PickActivity(second.id)
+Eq(HL.db.filterRange, "picked", "picking an activity switches the filter")
+local gp = HL:HeatGrids()[1]
+True(gp and gp.n > 0, "the chosen one")
+HL:PickActivity(first.id)
+True(HL:HeatGrids()[1].n > gp.n, "both")
+HL:PickActivity(first.id) HL:PickActivity(second.id)
+Eq(next(HL:HeatGrids()), nil, "none chosen: nothing")
+HL:UpdateMapButton()
+Eq(HL.rangeButton.label:GetText(), "Chosen activities", "map button")
+HL.rangeButton:Click("LeftButton")
+Eq(HL.db.filterRange, "all", "cycles round to all")
+
+Step("heatmap page: calendar and boxes")
+HL:BuildWindow():Show()
+HL:ShowPage("heatmap")
+hm = HL.ui.heatmap
+local t = os.date("*t", CLOCK)
+Eq(hm.year, t.year) Eq(hm.month, t.month)
+local keys, firstWday = HL.MonthDays(t.year, t.month)
+True(#keys >= 28 and firstWday >= 1 and firstWday <= 7, "month layout")
+local cellC
+for _, cell in ipairs(hm.cells) do if cell.key == keyC then cellC = cell end end
+True(cellC and cellC:IsShown(), "today's cell")
+True(cellC.dist:GetText() ~= "", "shows the distance")
+HL:PickDays(nil)
+cellC:Click()
+True(c.pickDays[keyC] and cellC.picked, "clicking chooses it")
+True(hm.summary:GetText():find("1 day chosen", 1, true), "summary: " .. hm.summary:GetText())
+hm.clear:Click()
+Eq(next(c.pickDays), nil, "Clear")
+hm.wholeMonth:Click()
+Eq(select(1, HL:PickedDayCount()), #keys, "whole month")
+hm.week:Click()
+True(c.pickDays[HL.DayKey(CLOCK)], "this week includes today")
+local m0 = hm.month
+hm.next:Click()
+Eq(hm.month, m0 % 12 + 1, "next month")
+hm.prev:Click() hm.prev:Click()
+hm.next:Click()
+Eq(hm.month, m0, "and back")
+HL:ShowPage("activities")
+local row = HL.ui.activityRows[1]
+row.pick:Click()
+True(c.activities[1].pick and row.picked, "box on the row")
+Eq(HL.db.filterRange, "picked")
+row.pick:Click()
+True(not c.activities[1].pick, "and off")
+HL:SetFilter("range", "all")
+LOCALE = "deDE"
+Eq(NS.L["Chosen activities"], "Gewählte Touren")
+LOCALE = "enUS"
 
 Step("clearing")
 HL.char.maps[1] = HL.char.maps[1] or Grid.New(2000, 1000)

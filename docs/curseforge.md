@@ -36,7 +36,7 @@ Each trip becomes an **activity** with a name like *Evening ride in The Barrens*
 
 ## Make it yours
 
-- **Filters right on the world map:** all time, 30 days, 7 days or today – and on foot, mounted, swimming or flying
+- **Choose what it shows:** all time, 30 days, 7 days, today, **days you pick in a calendar** or **activities you tick** – and on foot, mounted, swimming or flying
 - Three colour schemes: **Ember**, **Ice** and **Jade**
 - Opacity, dot size and how much to **darken the map** underneath
 - A button on the world map (left-click heatmap on/off, right-click the window) and a minimap button

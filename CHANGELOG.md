@@ -1,5 +1,13 @@
 # Heatline
 
+## 0.3.0
+
+- **Choose what the heatmap shows:** two new time ranges, *Chosen days* and *Chosen activities*.
+  - **Chosen days:** a calendar in the window (new page *Heatmap*). Days you were out glow by distance; click a day to choose it, shift-click to choose every day up to there; quick buttons for this week, the whole month and clearing.
+  - **Chosen activities:** a box on every activity in the list – tick the ones the heatmap should show.
+- The filters (time range, way of travel) moved from the settings to the new *Heatmap* page; the buttons on the world map go through the new ranges too.
+- Fix: after a loading screen, a port within the same zone could count as distance.
+
 ## 0.2.0
 
 - **Heatmap filters:** time range (all time, 30 days, 7 days, today) and way of travel (on foot, mounted, swimming, flying). Two buttons beside the heatmap button on the world map (left-click next, right-click back), and in the settings. Filtering by way of travel over all time uses what's recorded from this version on; time ranges work with your saved activities.

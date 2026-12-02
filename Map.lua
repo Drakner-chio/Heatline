@@ -121,11 +121,11 @@ function HL:HeatGrids()
             if g and g.n > 0 then grids[mapID] = g end
         end
     else
-        local from = self:RangeStart(db.filterRange)
+        local from = self:RangeStart(db.filterRange) or 0
         local list = { self.char.current }
         for _, a in ipairs(self.char.activities) do list[#list + 1] = a end
         for _, a in ipairs(list) do
-            if (a.stop or a.start or 0) >= from then
+            if self:ActivityInRange(a, db.filterRange, from) then
                 for _, seg in ipairs(a.segs or {}) do
                     local take = (mode == "all" and seg.mode ~= "taxi") or seg.mode == mode
                     if take and #seg.p >= 4 then
@@ -464,7 +464,7 @@ function HL:SetupMapButton()
     -- the filters, beside it: left-click next, right-click back
     local T = ns.Theme
     local function FilterButton(which, anchor)
-        local fb = T.Button(parent, nil, 86, 22)
+        local fb = T.Button(parent, nil, 104, 22)
         fb:SetPoint("LEFT", anchor, "RIGHT", 4, 0)
         fb:SetFrameStrata("HIGH")
         fb:RegisterForClicks("LeftButtonUp", "RightButtonUp")
