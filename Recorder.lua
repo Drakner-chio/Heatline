@@ -260,6 +260,23 @@ function R:CheckIdle(clock)
     end
 end
 
+-- What the Discord uploader needs and can't look up outside the game: zone
+-- names in the game's language, map sizes in yards (for the route picture)
+-- and the automatic name
+function R:AddShareInfo(a)
+    local names, sizes = {}, {}
+    local function Add(mapID)
+        if mapID and not names[mapID] then
+            names[mapID] = HL:MapName(mapID)
+            local w, h = HL:MapYards(mapID)
+            sizes[mapID] = { floor(w + 0.5), floor(h + 0.5) }
+        end
+    end
+    for mapID in pairs(a.zones or {}) do Add(mapID) end
+    for _, seg in ipairs(a.segs or {}) do Add(seg.map) end
+    a.share = { names = names, sizes = sizes, auto = HL:AutoName(a) }
+end
+
 -- Ends the activity under way; true if it was kept
 function R:Finish()
     local c = HL.char
@@ -284,8 +301,12 @@ function R:Finish()
         if HL.shownActivity == gone.id then HL.shownActivity = nil end
     end
     local r = c.records
-    if not r.yards or a.yards > r.yards.v then r.yards = { v = a.yards, id = a.id, when = a.start } end
-    if not r.moving or a.moving > r.moving.v then r.moving = { v = a.moving, id = a.id, when = a.start } end
+    local rec = {}
+    if not r.yards or a.yards > r.yards.v then r.yards = { v = a.yards, id = a.id, when = a.start } rec.yards = true end
+    if not r.moving or a.moving > r.moving.v then r.moving = { v = a.moving, id = a.id, when = a.start } rec.moving = true end
+    if next(rec) then a.newRecord = rec end
+    self:AddShareInfo(a)
+    HL.finishedThisSession = (HL.finishedThisSession or 0) + 1
     HL:Changed()
     return true
 end

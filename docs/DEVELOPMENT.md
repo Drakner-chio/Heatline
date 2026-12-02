@@ -16,6 +16,10 @@ lua5.1 tests/run.lua
 
 Also run by GitHub Actions on every push (`tests.yml`) and before every release. `tests/wowstub.lua` fakes the game and loads the addon's files in an environment that notes every global they assign (`GLOBAL_WRITES`); a test fails if Heatline assigns any of the game's own globals (taint: even `SlashCmdList = SlashCmdList or {}` gets macros blocked). It fakes: frames take any method (a field never set reads as a no-op function), sliders and scroll frames remember values, `C_Map` with three maps (1 Testland 2000 × 1000 yards inside 10 Continent at its left half, 2 Otherland 1000 × 1000), the player's position in `POS`, `NOW` (GetTime) and `CLOCK` (time()), tickers kept in `TICKERS`, and a world map that builds pins from the mixin.
 
+## Discord companion
+
+`companion/` (not in the addon zip): Discord bot (Docker on Unraid, `ghcr.io/drakner-chio/heatline-bot`) and uploader (`HeatlineUploader.exe`, release `uploader-latest`). Setup and files: [companion/README.md](../companion/README.md). The addon side: `R:AddShareInfo(a)` stores `a.share = { names, sizes, auto }` and `a.newRecord` when an activity finishes; `char.info` (name, realm, class) at login; `db.upload` shows *Upload now* (`HL:UploadNow()` → `ReloadUI()`). Python tests: `cd companion && python -m pytest -q` (record real addon data via `companion/tests/make_saved.lua` when lua5.1 is there); workflow `companion.yml`.
+
 ## Testing in the game
 
 - New files (textures, Lua files) are only picked up after restarting WoW; `/reload` is not enough.

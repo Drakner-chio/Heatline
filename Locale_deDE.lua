@@ -154,4 +154,11 @@ ns.TRANSLATIONS.deDE = {
     ["January"] = "Januar", ["February"] = "Februar", ["March"] = "März", ["April"] = "April",
     ["May"] = "Mai", ["June"] = "Juni", ["July"] = "Juli", ["August"] = "August",
     ["September"] = "September", ["October"] = "Oktober", ["November"] = "November", ["December"] = "Dezember",
+
+    -- 0.4: Discord
+    ["Upload now"] = "Jetzt hochladen",
+    ["Reloads the interface so the game saves Heatline's file; the Heatline uploader then posts your new activities to Discord."] =
+        "Lädt die Oberfläche neu, damit das Spiel die Heatline-Datei speichert; der Heatline-Uploader postet dann deine neuen Aktivitäten in Discord.",
+    ["I use the Discord uploader (\"Upload now\" button)"] = "Ich nutze den Discord-Uploader (Knopf \"Jetzt hochladen\")",
+    ["Not in combat."] = "Nicht im Kampf.",
 }

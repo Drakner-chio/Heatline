@@ -719,6 +719,51 @@ Eq(NS.L["Chosen activities"], "Gewählte Touren")
 LOCALE = "enUS"
 
 ---------------------------------------------------------------------------
+Step("for the Discord uploader")
+HL:Changed()
+HL = Login()
+R = NS.Recorder
+c = HL.char
+Eq(c.info.name, "Tankenstein") Eq(c.info.realm, "Forever") Eq(c.info.class, "WARRIOR")
+HL:ClearAll()
+c = HL.char
+POS.map, POS.x, POS.y = 1, 0.5, 0.5
+Tick() Walk(20, 7)
+POS.map, POS.x, POS.y = 2, 0.5, 0.5
+Tick() Walk(10, 7)
+R:Finish()
+local fa = c.activities[1]
+Eq(fa.share.names[1], "Testland", "zone names") Eq(fa.share.names[2], "Otherland")
+Eq(fa.share.sizes[1][1], 2000, "map width in yards") Eq(fa.share.sizes[1][2], 1000)
+True(fa.share.auto:find("Testland"), "automatic name")
+True(fa.newRecord and fa.newRecord.yards and fa.newRecord.moving, "first activity sets both records")
+Eq(HL.finishedThisSession, 1)
+Tick() Walk(3, 7)
+CLOCK = CLOCK + 3600 Tick()
+Tick() Walk(20, 7)                       -- 70 yards on map 2
+R:Finish()
+Eq(#c.activities, 2, "second activity")
+Eq(c.activities[1].newRecord, nil, "shorter: no record")
+HL:ClearAll()
+c = HL.char
+Eq(c.info.name, "Tankenstein", "clearing keeps who you are")
+HL:BuildWindow():Show()
+HL:ShowPage("activities")
+HL.db.upload = false HL:RefreshWindow()
+True(not HL.ui.upload:IsShown(), "no upload button unless switched on")
+HL:ShowPage("settings")
+HL.ui.settings.upload:Click()
+Eq(HL.db.upload, true, "switch")
+HL:ShowPage("activities")
+True(HL.ui.upload:IsShown() and HL.ui.upload.primary, "upload button, highlighted after new activities")
+local r0 = RELOADS
+HL.ui.upload:Click()
+Eq(RELOADS, r0 + 1, "reloads")
+SlashCmdList.HEATLINE("upload")
+Eq(RELOADS, r0 + 2, "/heat upload")
+HL.db.upload = false
+
+---------------------------------------------------------------------------
 Step("no writes to the game's own globals (taint)")
 -- Assigning a Blizzard global, even to itself ("X = X or {}"), marks it as
 -- touched by Heatline; secure code that reads it later (a macro running a

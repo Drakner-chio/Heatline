@@ -1,5 +1,11 @@
 # Heatline
 
+## 0.4.0
+
+- **Discord:** with the Heatline Discord bot and uploader (self-hosted, see `companion/README.md` on GitHub) every finished activity is posted to a Discord channel, with a route picture. New setting *I use the Discord uploader*: shows **Upload now** on the Activities page (and `/heat upload`), which reloads the interface so the game saves Heatline's file right away.
+- Finished activities now also keep their zone names, map sizes and automatic name, and mark new records – what the Discord post needs.
+- *Clear everything* keeps who the character is.
+
 ## 0.3.0
 
 - **Choose what the heatmap shows:** two new time ranges, *Chosen days* and *Chosen activities*.

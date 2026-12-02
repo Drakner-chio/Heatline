@@ -1,0 +1,15 @@
+# Heatline Discord bot on Unraid. Put your two tokens in, then:
+#   docker compose up -d
+services:
+  heatline-bot:
+    image: ghcr.io/drakner-chio/heatline-bot:latest
+    container_name: heatline-bot
+    restart: unless-stopped
+    ports:
+      - "8787:8787"            # the uploader on your gaming PC talks to this port
+    environment:
+      DISCORD_TOKEN: "TOKEN-AUS-DEM-DISCORD-DEVELOPER-PORTAL"
+      UPLOAD_TOKEN: "LANGER-ZUFALLSTEXT"   # the same text goes into the uploader
+      HEATLINE_LANG: "de"
+    volumes:
+      - /mnt/user/appdata/heatline-bot:/data

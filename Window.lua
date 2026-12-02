@@ -256,7 +256,7 @@ function HL:BuildActivities(page)
     bar:SetPoint("TOPLEFT")
     local state = T.Text(bar, nil, 13, C.muted)
     state:SetPoint("LEFT", 2, 0)
-    state:SetWidth(PAGE_W - 230)
+    state:SetWidth(PAGE_W - 360)
     state:SetWordWrap(false)
     local startStop = T.Button(bar, "Start", 100, 24)
     startStop:SetPoint("RIGHT", 0, 0)
@@ -264,7 +264,19 @@ function HL:BuildActivities(page)
     local pause = T.Button(bar, "Pause", 110, 24)
     pause:SetPoint("RIGHT", startStop, "LEFT", -6, 0)
     pause:SetScript("OnClick", function() HL:TogglePause() end)
-    self.ui.activityState, self.ui.startStop, self.ui.pause = state, startStop, pause
+    -- for the Discord uploader: saves the file now (/reload)
+    local upload = T.Button(bar, "Upload now", 120, 24)
+    upload:SetPoint("RIGHT", pause, "LEFT", -6, 0)
+    upload:SetScript("OnClick", function() HL:UploadNow() end)
+    upload:SetScript("OnEnter", function(self)
+        self.hover = true self:Restyle()
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:AddLine(L["Upload now"])
+        GameTooltip:AddLine(L["Reloads the interface so the game saves Heatline's file; the Heatline uploader then posts your new activities to Discord."], 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    upload:SetScript("OnLeave", function(self) self.hover = false self:Restyle() GameTooltip:Hide() end)
+    self.ui.activityState, self.ui.startStop, self.ui.pause, self.ui.upload = state, startStop, pause, upload
 
     local sf, content = T.Scroll(page, PAGE_W, BODY_H - 16 - BAR_H)
     sf:SetPoint("TOPLEFT", 0, -BAR_H)
@@ -293,6 +305,11 @@ function HL:BuildActivities(page)
             startStop:SetPrimary(true)
             pause:Hide()
         end
+        local fresh = (HL.finishedThisSession or 0) > 0
+        upload:SetShown(HL.db.upload)
+        upload:SetPrimary(HL.db.upload and fresh)
+        upload:ClearAllPoints()
+        upload:SetPoint("RIGHT", pause:IsShown() and pause or startStop, "LEFT", -6, 0)
 
         local list = {}
         if cur then list[1] = { cur, true } end
@@ -699,12 +716,14 @@ function HL:BuildSettings(page)
     end
     y = y - 214 - 8
 
-    local more = T.Card(content, "More", PAGE_W, 92)
+    local more = T.Card(content, "More", PAGE_W, 116)
     more:SetPoint("TOPLEFT", 0, y)
     ui.minimap = T.Switch(more, "Minimap button", function(on) HL.db.minimap = on HL:UpdateMinimapButton() end)
     ui.minimap:SetPoint("TOPLEFT", 12, -30)
+    ui.upload = T.Switch(more, "I use the Discord uploader (\"Upload now\" button)", Set("upload", true))
+    ui.upload:SetPoint("TOPLEFT", 12, -54)
     ui.clearZone = T.Button(more, "Clear this zone", 150, 22)
-    ui.clearZone:SetPoint("TOPLEFT", 12, -60)
+    ui.clearZone:SetPoint("TOPLEFT", 12, -84)
     ui.clearZone:SetDanger(true)
     ui.clearZone:SetScript("OnClick", function()
         local mapID = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
@@ -718,7 +737,7 @@ function HL:BuildSettings(page)
     ui.clearAll:SetScript("OnClick", function()
         T.Confirm(L["Delete all heatmaps, activities and statistics of this character?"], function() HL:ClearAll() end)
     end)
-    y = y - 92
+    y = y - 116
     content:SetHeight(-y)
 
     function page:Refresh()
@@ -733,6 +752,7 @@ function HL:BuildSettings(page)
         for key, b in pairs(ui.palettes) do b:SetPrimary(db.palette == key) end
         ui.minimap:SetOn(db.minimap)
         ui.auto:SetOn(db.autoActivities)
+        ui.upload:SetOn(db.upload)
     end
 end
 

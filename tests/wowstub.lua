@@ -217,3 +217,10 @@ function Fire(event, ...)
     local f = NS.HL.events
     f.__scripts.OnEvent(f, event, ...)
 end
+
+-- The player and reloading
+function UnitName() return "Tankenstein" end
+function GetRealmName() return "Forever" end
+function UnitClass() return "Krieger", "WARRIOR", 1 end
+RELOADS = 0
+function ReloadUI() RELOADS = RELOADS + 1 end

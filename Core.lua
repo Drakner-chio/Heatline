@@ -38,6 +38,7 @@ HL.DEFAULTS = {
     palette = "ember",
     minimap = true,     -- minimap button
     minimapAngle = 215,
+    upload = false,     -- show "Upload now" (for the Discord uploader)
 }
 
 -- Per-character data (HeatlineCharDB)
@@ -250,8 +251,10 @@ function HL:ClearZone(mapID)
 end
 
 function HL:ClearAll()
+    local info = self.char and self.char.info
     HeatlineCharDB = NewChar()
     self.char = HeatlineCharDB
+    self.char.info = info
     self.shownActivity = nil
     if self.Recorder then self.Recorder:Reset() end
     self:Print(L["Everything cleared."])
@@ -372,6 +375,16 @@ function HL:SetFilter(which, value)
     self:Changed()
 end
 
+-- The Discord uploader reads Heatline's saved file, which the game only
+-- writes on logout or /reload: "Upload now" reloads the interface.
+function HL:UploadNow()
+    if InCombatLockdown and InCombatLockdown() then
+        self:Print(L["Not in combat."])
+        return
+    end
+    if ReloadUI then ReloadUI() end
+end
+
 -- Activities by hand (key bindings and /heat)
 function HL:StartStop()
     if self.char.current then self.Recorder:StopActivity() else self.Recorder:StartActivity() end
@@ -406,6 +419,8 @@ function HL:Slash(msg)
         self.Recorder:StartActivity()
     elseif msg == "stop" then
         if self.char.current then self.Recorder:StopActivity() else self:Print(L["No activity under way."]) end
+    elseif msg == "upload" then
+        self:UploadNow()
     elseif msg == "pause" then
         self:TogglePause()
     elseif msg == "stats" then
@@ -444,6 +459,8 @@ events:SetScript("OnEvent", function(_, event, arg)
         local meta = C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata
         local v = meta and meta(ADDON, "Version")
         HL.version = (v and not v:find("@")) and v or "dev"
+        HL.char.info = { name = UnitName and UnitName("player"), realm = GetRealmName and GetRealmName(),
+            class = UnitClass and select(2, UnitClass("player")) }
         if HL.Recorder then HL.Recorder:Start() end
         if HL.SetupWorldMap then HL:SetupWorldMap() end
         if HL.SetupMinimapButton then HL:SetupMinimapButton() end
