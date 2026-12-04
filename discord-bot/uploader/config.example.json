@@ -1,0 +1,7 @@
+{
+  "server": "http://192.168.178.10:8788",
+  "token": "the UPLOAD_TOKEN of the bot",
+  "wowFolder": "C:\\Program Files (x86)\\World of Warcraft",
+  "savedVariables": [],
+  "intervalSeconds": 15
+}

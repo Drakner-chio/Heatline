@@ -1,0 +1,4 @@
+tests/
+uploader/
+*.md
+__pycache__/

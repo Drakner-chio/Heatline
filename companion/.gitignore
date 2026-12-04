@@ -1,8 +1,0 @@
-__pycache__/
-*.pyc
-uploader/heatline_uploader.json
-uploader/heatline_uploader_state.json
-uploader/heatline_uploader.log
-build/
-dist/
-*.spec

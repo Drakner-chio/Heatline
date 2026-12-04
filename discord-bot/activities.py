@@ -102,7 +102,7 @@ def finished_activities(char_db: dict) -> list[dict]:
 # --------------------------------------------------------------------------
 # Texts
 # --------------------------------------------------------------------------
-LANG = os.environ.get("HEATLINE_LANG", "de")
+LANG = os.environ.get("LANG_POSTS", "de")
 
 TEXTS = {
     "de": {

@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+uploader/config.json
+uploader/uploader.log

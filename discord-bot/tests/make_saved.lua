@@ -1,6 +1,6 @@
 -- Records a few activities with the real addon (fake game) and writes
 -- HeatlineCharDB the way WoW writes SavedVariables. Run from the repo root:
---   lua5.1 companion/tests/make_saved.lua > Heatline.lua
+--   lua5.1 discord-bot/tests/make_saved.lua > Heatline.lua
 dofile("tests/wowstub.lua")
 LoadAddon()
 Fire("ADDON_LOADED", "Heatline")
