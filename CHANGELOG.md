@@ -1,5 +1,10 @@
 # Heatline
 
+## 0.4.1
+
+- Nothing new in the addon: 0.4.0 went out as 0.2.2 by mistake. From here on the numbers on
+  CurseForge match this changelog again.
+
 ## 0.4.0
 
 - **Discord:** with the Heatline Discord bot and uploader (self-hosted, see `discord-bot/README.md` on GitHub) every finished activity is posted to a Discord channel, with a route picture. New setting *I use the Discord uploader*: shows **Upload now** on the Activities page (and `/heat upload`), which reloads the interface so the game saves Heatline's file right away.
