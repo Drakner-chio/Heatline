@@ -49,11 +49,13 @@ Each trip becomes an **activity** with a name like *Evening ride in The Barrens*
 - `/heat rec` – recording on/off
 - `/heat map` – heatmap on/off
 - `/heat stats` – totals in the chat
+- `/heat upload` – save now (for the optional Discord bot, reloads the interface)
 
 ## Good to know
 
 - In dungeons and raids the game doesn't tell addons where you are, so nothing is recorded there.
 - *Clear this zone* and *Clear everything* in the settings wipe the heatmap.
+- Optional: a self-hosted **Discord bot** posts every finished activity with its route picture – setup on GitHub.
 
 *The images are illustrations in Heatline's look, not in-game screenshots.*
 
