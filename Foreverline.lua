@@ -10,7 +10,7 @@ local L = ns.L
 local floor, max = math.floor, math.max
 local concat, sort = table.concat, table.sort
 
-HL.FOREVERLINE_LIVE = false   -- the app is out: settings then point to foreverline.de/heatline
+HL.FOREVERLINE_LIVE = true    -- the app is out: settings then point to foreverline.de/heatline
 HL.FOREVERLINE_FORMAT = 1
 HL.FL_DAYS = 365              -- days with distance kept in the export
 HL.FL_ACTIVITY_DAYS = 30      -- activities (with their track) from the last 30 days ...

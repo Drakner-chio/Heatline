@@ -1,5 +1,9 @@
 # Heatline
 
+## 0.5.1
+
+- **foreverline.de is live:** with the Foreverline app, the characters you share go up to foreverline.de/heatline (heatmap of every zone, totals, days, the activities of the last 30 days). The settings now say so; *Share this character on foreverline.de* still switches it off per character.
+
 ## 0.5.0
 
 - **foreverline.de:** Heatline now writes what a character shares into the account-wide saved file on every logout and `/reload`, ready for the coming Foreverline app: the heatmap of every zone, totals, distance per day and the activities of the last 30 days with their tracks. New in *Settings*: **Share this character on foreverline.de** (per character, on by default). Nothing leaves your PC until the Foreverline app is out. Format for developers: `docs/data-format.md`.

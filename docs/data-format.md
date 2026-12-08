@@ -100,9 +100,8 @@ Reference decoder (Python) with tests against data written by the real addon:
 ## In the game
 
 *Settings → foreverline.de*: **Share this character on foreverline.de** (per character, on by default)
-with a status line. Until the app is out it says "Goes up as soon as the Foreverline app is out";
-for the launch set `HL.FOREVERLINE_LIVE = true` (`Foreverline.lua`), then it points to
-`foreverline.de/heatline`.
+with a status line pointing to `foreverline.de/heatline` (`HL.FOREVERLINE_LIVE = true` in
+`Foreverline.lua` since 0.5.1).
 
 ## Size
 
