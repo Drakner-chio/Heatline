@@ -1,5 +1,9 @@
 # Heatline
 
+## 0.5.0
+
+- **foreverline.de:** Heatline now writes what a character shares into the account-wide saved file on every logout and `/reload`, ready for the coming Foreverline app: the heatmap of every zone, totals, distance per day and the activities of the last 30 days with their tracks. New in *Settings*: **Share this character on foreverline.de** (per character, on by default). Nothing leaves your PC until the Foreverline app is out. Format for developers: `docs/data-format.md`.
+
 ## 0.4.1
 
 - Nothing new in the addon: 0.4.0 went out as 0.2.2 by mistake. From here on the numbers on

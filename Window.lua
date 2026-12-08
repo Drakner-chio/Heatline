@@ -716,6 +716,15 @@ function HL:BuildSettings(page)
     end
     y = y - 214 - 8
 
+    local fl = T.Card(content, "foreverline.de", PAGE_W, 74)
+    fl:SetPoint("TOPLEFT", 0, y)
+    ui.share = T.Switch(fl, "Share this character on foreverline.de", function(on) HL:SetShare(on) end)
+    ui.share:SetPoint("TOPLEFT", 12, -30)
+    ui.shareStatus = T.Text(fl, nil, 12, C.muted)
+    ui.shareStatus:SetPoint("TOPLEFT", 52, -54)
+    ui.shareStatus:SetWidth(PAGE_W - 64)
+    y = y - 74 - 8
+
     local more = T.Card(content, "More", PAGE_W, 116)
     more:SetPoint("TOPLEFT", 0, y)
     ui.minimap = T.Switch(more, "Minimap button", function(on) HL.db.minimap = on HL:UpdateMinimapButton() end)
@@ -753,6 +762,8 @@ function HL:BuildSettings(page)
         ui.minimap:SetOn(db.minimap)
         ui.auto:SetOn(db.autoActivities)
         ui.upload:SetOn(db.upload)
+        ui.share:SetOn(HL:Shares())
+        ui.shareStatus:SetText(HL:ForeverlineStatus())
     end
 end
 

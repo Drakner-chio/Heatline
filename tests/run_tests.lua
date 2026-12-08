@@ -764,6 +764,88 @@ Eq(RELOADS, r0 + 2, "/heat upload")
 HL.db.upload = false
 
 ---------------------------------------------------------------------------
+Step("foreverline.de export")
+local function DecodeCells(text)
+    local cells, idx = {}, 0
+    for part in text:gmatch("[^,]+") do
+        local gap, count = part:match("^(%w+)%.?(%w*)$")
+        idx = idx + tonumber(gap, 36)
+        cells[idx] = count ~= "" and tonumber(count, 36) or 1
+    end
+    return cells
+end
+Eq(HL.Base36(0), "0") Eq(HL.Base36(35), "z") Eq(HL.Base36(36), "10") Eq(HL.Base36(1295), "zz")
+Eq(HL.EncodeCells({ [5] = 1, [6] = 3, [40] = 1 }), "5,1.3,y", "cells")
+Eq(HL.EncodeCells({}), "", "no cells")
+Eq(HL.EncodeTrack({ 0.1234, 0.5, 0.13, 0.51 }), "1234,5000,1300,5100", "track")
+HL:ClearAll()
+c = HL.char
+POS.map, POS.x, POS.y = 1, 0.5, 0.5
+Tick() Walk(30, 7)
+PLAYER.mounted = true Walk(20, 0, 10) PLAYER.mounted = false
+R:Finish()
+Tick() Walk(5, 7)                       -- under way: not in the export
+HeatlineDB.foreverline = nil
+HeatlineDB.account = nil
+HL:WriteForeverline()
+local fl = HeatlineDB.foreverline
+Eq(fl.format, 1) Eq(fl.locale, "enUS") Eq(fl.addonVersion, HL.version)
+True(type(fl.account) == "string" and #fl.account == 8 and fl.account:match("^[a-z0-9]+$"), "account id")
+local acc = fl.account
+local me = fl.chars["Tankenstein-Forever"]
+True(me, "entry under Name-Realm")
+Eq(me.name, "Tankenstein") Eq(me.class, "WARRIOR")
+Eq(me.total.yards, math.floor(c.total.yards + 0.5), "totals")
+Eq(me.days[HL.DayKey(CLOCK)], math.floor(c.days[HL.DayKey(CLOCK)] + 0.5), "today")
+local m1 = me.maps[1]
+Eq(m1.name, "Testland") Eq(m1.w, 2000) Eq(m1.cols, c.maps[1].cols) Eq(m1.n, c.maps[1].n)
+local back = DecodeCells(m1.cells)
+local same = 0
+for k, v in pairs(c.maps[1].cells) do Eq(back[k], v, "cell " .. k) same = same + 1 end
+for _ in pairs(back) do same = same - 1 end
+Eq(same, 0, "cells round trip")
+Eq(#me.activities, 1, "finished activities only")
+local ea = me.activities[1]
+Eq(ea.id, c.activities[1].id) True(ea.auto:find("Testland"), "name")
+True(ea.records and ea.records.yards, "record mark")
+True(#ea.segs >= 2 and ea.segs[1].mode == "foot" and type(ea.segs[1].p) == "string", "track per way of travel")
+local firstX = tonumber(ea.segs[1].p:match("^(%d+)"))
+Near(firstX / 10000, c.activities[1].segs[1].p[1], 0.0001, "track points")
+-- another character's entry stays; the id stays
+fl.chars["Zweitchar-Forever"] = { name = "Zweitchar" }
+HL:WriteForeverline()
+Eq(HeatlineDB.foreverline.account, acc, "same account id")
+True(HeatlineDB.foreverline.chars["Zweitchar-Forever"], "other characters stay")
+-- old activities leave the export
+CLOCK = CLOCK + 31 * 86400
+HL:WriteForeverline()
+Eq(#HeatlineDB.foreverline.chars["Tankenstein-Forever"].activities, 0, "only the last 30 days")
+True(next(HeatlineDB.foreverline.chars["Tankenstein-Forever"].maps), "the heatmap stays")
+-- not sharing removes the entry
+HL:BuildWindow():Show()
+HL:ShowPage("settings")
+local sw = HL.ui.settings.share
+True(sw:IsOn(), "shared by default")
+True(HL.ui.settings.shareStatus:GetText():find("Foreverline app"), "status before the app is out")
+sw:Click()
+Eq(c.share, false)
+HL:WriteForeverline()
+Eq(HeatlineDB.foreverline.chars["Tankenstein-Forever"], nil, "not shared: removed")
+True(HL.ui.settings.shareStatus:GetText():find("not shared"), "status")
+HL:ClearAll()
+Eq(HL.char.share, false, "clearing keeps the choice")
+HL:SetShare(true)
+-- written at logout
+HeatlineDB.foreverline = nil
+Fire("PLAYER_LOGOUT")
+True(HeatlineDB.foreverline and HeatlineDB.foreverline.chars["Tankenstein-Forever"], "written at logout")
+-- a broken old block is replaced
+HeatlineDB.foreverline = { format = 99, chars = "x" }
+HL:WriteForeverline()
+Eq(HeatlineDB.foreverline.format, 1) True(type(HeatlineDB.foreverline.chars) == "table")
+c = HL.char
+
+---------------------------------------------------------------------------
 Step("no writes to the game's own globals (taint)")
 -- Assigning a Blizzard global, even to itself ("X = X or {}"), marks it as
 -- touched by Heatline; secure code that reads it later (a macro running a

@@ -161,4 +161,10 @@ ns.TRANSLATIONS.deDE = {
         "Lädt die Oberfläche neu, damit das Spiel die Heatline-Datei speichert; der Heatline-Uploader postet dann deine neuen Aktivitäten in Discord.",
     ["I use the Discord uploader (\"Upload now\" button)"] = "Ich nutze den Discord-Uploader (Knopf \"Jetzt hochladen\")",
     ["Not in combat."] = "Nicht im Kampf.",
+
+    -- 0.5: foreverline.de
+    ["Share this character on foreverline.de"] = "Diesen Charakter auf foreverline.de teilen",
+    ["This character is not shared."] = "Dieser Charakter wird nicht geteilt.",
+    ["Shared with the Foreverline app: foreverline.de/heatline"] = "Wird mit der Foreverline-App geteilt: foreverline.de/heatline",
+    ["Goes up as soon as the Foreverline app is out."] = "Geht hoch, sobald die Foreverline-App da ist.",
 }

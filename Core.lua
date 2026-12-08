@@ -252,9 +252,11 @@ end
 
 function HL:ClearAll()
     local info = self.char and self.char.info
+    local share = self.char and self.char.share
     HeatlineCharDB = NewChar()
     self.char = HeatlineCharDB
     self.char.info = info
+    self.char.share = share
     self.shownActivity = nil
     if self.Recorder then self.Recorder:Reset() end
     self:Print(L["Everything cleared."])
@@ -466,5 +468,6 @@ events:SetScript("OnEvent", function(_, event, arg)
         if HL.SetupMinimapButton then HL:SetupMinimapButton() end
     elseif event == "PLAYER_LOGOUT" then
         if HL.Recorder then HL.Recorder:Logout() end
+        if HL.WriteForeverline then HL:WriteForeverline() end
     end
 end)

@@ -14,6 +14,7 @@
 - **Filters.** Show only a time range (30 days, 7 days, today), **days you pick in a calendar**, **activities you tick**, or one way of travel (on foot, mounted, swimming, flying) – on the window's *Heatmap* page or right on the world map.
 - **By hand, if you like.** Start, stop and pause activities yourself (window, `/heat start|stop|pause` or key bindings), or turn off automatic activities altogether.
 - **Discord (optional).** A self-hosted bot posts every finished activity with a route picture to a channel of your choice – setup in [discord-bot/README.md](discord-bot/README.md).
+- **foreverline.de (coming).** Share a character's heatmap and activities with your group on foreverline.de through the Foreverline app – per character, switchable in the settings.
 - **Statistics.** Total distance and time, records (longest activity, longest time, best day), the last 14 days as a chart, this week, and your top zones with how much of each you've explored.
 - **Per character.** Every character has its own heatmap and statistics; the settings are shared.
 - English and German.

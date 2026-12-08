@@ -1,6 +1,7 @@
 -- Records a few activities with the real addon (fake game) and writes
--- HeatlineCharDB the way WoW writes SavedVariables. Run from the repo root:
---   lua5.1 discord-bot/tests/make_saved.lua > Heatline.lua
+-- HeatlineCharDB (or with "account": HeatlineDB with the foreverline.de
+-- export) the way WoW writes SavedVariables. Run from the repo root:
+--   lua5.1 discord-bot/tests/make_saved.lua [account] > Heatline.lua
 dofile("tests/wowstub.lua")
 LoadAddon()
 Fire("ADDON_LOADED", "Heatline")
@@ -50,7 +51,14 @@ local function val(v, indent)
         out[#out + 1] = tostring(v)
     end
 end
-out[#out + 1] = "\nHeatlineCharDB = "
-val(HeatlineCharDB, "")
+local which = arg and arg[1] or "char"
+if which == "account" then
+    HL:WriteForeverline()
+    out[#out + 1] = "\nHeatlineDB = "
+    val(HeatlineDB, "")
+else
+    out[#out + 1] = "\nHeatlineCharDB = "
+    val(HeatlineCharDB, "")
+end
 out[#out + 1] = "\n"
 io.write(table.concat(out))

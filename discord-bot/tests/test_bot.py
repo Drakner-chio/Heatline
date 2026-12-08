@@ -29,6 +29,7 @@ from luadata import LuaParseError, parse_saved_variables  # noqa: E402
 from render import render_route  # noqa: E402
 from store import Store  # noqa: E402
 import bot  # noqa: E402
+import foreverline_format as flf  # noqa: E402
 
 LUA = shutil.which("lua5.1") or shutil.which("lua")
 
@@ -300,3 +301,40 @@ def test_upload_real_addon_file(monkeypatch, tmp_path, saved_text):
     assert [a["id"] for a in acts] == [1, 2]
     p = bot.build_post(char, acts[0], "de")
     assert p["image"] and "Testland" in p["title"]
+
+
+# --------------------------------------------------------------------------
+# foreverline.de export (docs/data-format.md)
+# --------------------------------------------------------------------------
+def test_foreverline_decoders():
+    assert flf.decode_cells("5,1.3,y") == {5: 1, 6: 3, 40: 1}
+    assert flf.decode_cells("") == {}
+    assert flf.decode_track("1234,5000,1300,5100") == [(0.1234, 0.5), (0.13, 0.51)]
+    assert flf.cell_center(251, 250, 125) == (1.5 / 250, 1.5 / 125)
+
+
+def test_foreverline_export_from_the_addon():
+    if not LUA:
+        pytest.skip("no Lua 5.1 here")
+    acc = subprocess.run([LUA, "discord-bot/tests/make_saved.lua", "account"], cwd=REPO,
+                         capture_output=True, text=True, check=True).stdout
+    chr_ = subprocess.run([LUA, "discord-bot/tests/make_saved.lua"], cwd=REPO,
+                          capture_output=True, text=True, check=True).stdout
+    fl = parse_saved_variables(acc)["HeatlineDB"]["foreverline"]
+    char_db = parse_saved_variables(chr_)["HeatlineCharDB"]
+    assert fl["format"] == 1 and len(fl["account"]) == 8 and fl["locale"] == "enUS"
+    me = fl["chars"]["Tankenstein-Forever"]
+    assert me["class"] == "WARRIOR" and me["total"]["yards"] > 0
+    m = flf.by_id(me["maps"])[1]
+    assert m["name"] == "Testland" and (m["w"], m["h"]) == (2000, 1000)
+    cells = flf.decode_cells(m["cells"])
+    grid = flf.by_id(char_db["maps"])[1]
+    assert len(cells) == m["n"] == grid["n"]
+    assert cells == flf.by_id(grid["cells"]), "same cells as in the game"
+    acts = as_list(me["activities"])
+    assert [a["id"] for a in acts] == [2, 1], "newest first, finished only"
+    track = flf.decode_track(as_list(acts[1]["segs"])[0]["p"])
+    first = char_db["activities"]
+    first = [a for a in as_list(first) if a["id"] == 1][0]
+    assert track[0] == pytest.approx((first["segs"][0]["p"][0], first["segs"][0]["p"][1]), abs=1e-4)
+    assert acts[1]["records"]["yards"] is True

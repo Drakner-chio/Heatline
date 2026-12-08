@@ -18,6 +18,7 @@ Grid.lua
 Core.lua
 Recorder.lua
 Stats.lua
+Foreverline.lua
 Map.lua
 Map.xml
 Theme.lua
