@@ -2,11 +2,11 @@
 
 ## 0.5.1
 
-- **foreverline.de is live:** with the Foreverline app, the characters you share go up to foreverline.de/heatline (heatmap of every zone, totals, days, the activities of the last 30 days). The settings now say so; *Share this character on foreverline.de* still switches it off per character.
+- Internal changes for our group's companion tools. Nothing changes for you in the game.
 
 ## 0.5.0
 
-- **foreverline.de:** Heatline now writes what a character shares into the account-wide saved file on every logout and `/reload`, ready for the coming Foreverline app: the heatmap of every zone, totals, distance per day and the activities of the last 30 days with their tracks. New in *Settings*: **Share this character on foreverline.de** (per character, on by default). Nothing leaves your PC until the Foreverline app is out. Format for developers: `docs/data-format.md`.
+- Internal changes for our group's companion tools. Nothing changes for you in the game.
 
 ## 0.4.1
 
@@ -15,8 +15,7 @@
 
 ## 0.4.0
 
-- **Discord:** with the Heatline Discord bot and uploader (self-hosted, see `discord-bot/README.md` on GitHub) every finished activity is posted to a Discord channel, with a route picture. New setting *I use the Discord uploader*: shows **Upload now** on the Activities page (and `/heat upload`), which reloads the interface so the game saves Heatline's file right away.
-- Finished activities now also keep their zone names, map sizes and automatic name, and mark new records – what the Discord post needs.
+- Finished activities now also keep their zone names, map sizes and automatic name, and mark new records.
 - *Clear everything* keeps who the character is.
 
 ## 0.3.0

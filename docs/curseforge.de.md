@@ -34,6 +34,8 @@ Jede Tour wird eine **Aktivität** mit einem Namen wie *Abendausritt in Brachlan
 
 ![Glut, Eis oder Jade](https://raw.githubusercontent.com/Drakner-chio/Heatline/main/docs/images/heatline-4.jpg)
 
+![Deine Tage. Deine Wahl.](https://raw.githubusercontent.com/Drakner-chio/Heatline/main/docs/images/heatline-5.jpg)
+
 ## Ganz nach deinem Geschmack
 
 - **Wähle, was sie zeigt:** alles, 30 Tage, 7 Tage, heute, **Tage aus dem Kalender** oder **angehakte Aktivitäten** – und zu Fuß, Reittier, schwimmend oder fliegend
@@ -49,13 +51,11 @@ Jede Tour wird eine **Aktivität** mit einem Namen wie *Abendausritt in Brachlan
 - `/heat rec` – Aufzeichnung an/aus
 - `/heat map` – Heatmap an/aus
 - `/heat stats` – Summen im Chat
-- `/heat upload` – jetzt speichern (für den optionalen Discord-Bot, lädt die Oberfläche neu)
 
 ## Gut zu wissen
 
 - In Dungeons und Raids verrät das Spiel Addons nicht, wo du bist, dort wird nichts aufgezeichnet.
 - *Diese Zone leeren* und *Alles löschen* in den Einstellungen leeren die Heatmap.
-- Optional: ein selbst gehosteter **Discord-Bot** postet jede beendete Aktivität mit Routenbild – Einrichtung auf GitHub.
 
 *Die Bilder sind Illustrationen im Heatline-Look, keine Screenshots aus dem Spiel.*
 

@@ -34,6 +34,8 @@ Each trip becomes an **activity** with a name like *Evening ride in The Barrens*
 
 ![Ember, Ice or Jade](https://raw.githubusercontent.com/Drakner-chio/Heatline/main/docs/images/heatline-4.jpg)
 
+![Your days. Your choice.](https://raw.githubusercontent.com/Drakner-chio/Heatline/main/docs/images/heatline-5.jpg)
+
 ## Make it yours
 
 - **Choose what it shows:** all time, 30 days, 7 days, today, **days you pick in a calendar** or **activities you tick** – and on foot, mounted, swimming or flying
@@ -49,13 +51,11 @@ Each trip becomes an **activity** with a name like *Evening ride in The Barrens*
 - `/heat rec` – recording on/off
 - `/heat map` – heatmap on/off
 - `/heat stats` – totals in the chat
-- `/heat upload` – save now (for the optional Discord bot, reloads the interface)
 
 ## Good to know
 
 - In dungeons and raids the game doesn't tell addons where you are, so nothing is recorded there.
 - *Clear this zone* and *Clear everything* in the settings wipe the heatmap.
-- Optional: a self-hosted **Discord bot** posts every finished activity with its route picture – setup on GitHub.
 
 *The images are illustrations in Heatline's look, not in-game screenshots.*
 

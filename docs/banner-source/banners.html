@@ -261,6 +261,62 @@ h2 em { font-style: normal; color: var(--ember); }
   </div>
 </section>
 
+<!-- 5: heatmap page – chosen days and activities -->
+<style>
+.cal { display:grid; grid-template-columns: repeat(7, 1fr); gap:4px; }
+.cal .wd { color:var(--faint); font-size:10.5px; text-align:center; padding-bottom:2px; }
+.cd { height:28px; display:flex; align-items:center; justify-content:center; font-size:12px; color:var(--ink); background:#15171b; border:1px solid #23262c; }
+.cd.e { background:none; border-color:transparent; }
+.cd.fu { color:var(--faint); background:#101114; }
+.cd.on { border:1.5px solid #fff; font-weight:600; }
+.seg { display:flex; gap:4px; margin-bottom:10px; flex-wrap:wrap; }
+.seg span { font-size:11.5px; padding:3px 9px; background:#1f2125; border:1px solid #3c3f46; color:var(--muted); }
+.seg span.on { background:var(--ember); border-color:var(--ember); color:#140c06; font-weight:600; }
+.ck { display:inline-block; width:13px; height:13px; border:1px solid #4a4e56; background:#0b0d10; vertical-align:-2px; margin-right:7px; }
+.ck.on { background:var(--ember); border-color:var(--ember); }
+</style>
+<section class="banner" id="b5">
+  <div class="card" style="grid-template-columns: 400px 1fr;">
+    <div class="brand"><img src="../../media/icon-400.png"><span>Heatline</span></div>
+    <div class="left">
+      <div class="pill">Heatmap</div>
+      <h2>Your days. <em>Your choice.</em></h2>
+      <p class="lead">Pick days in a calendar – they glow by how far you went – or tick single activities, and the world map shows just those. On foot, mounted, swimming or flying.</p>
+      <p class="foot">Shift-click chooses every day up to there · quick buttons for this week and the whole month</p>
+    </div>
+    <div class="right" style="justify-content:flex-start; align-items:flex-start; padding-top:30px">
+      <div class="win" style="width:600px; position:relative; z-index:2">
+        <div class="side">
+          <div class="logo"><img src="../../media/icon-400.png"><div><b>Heatline</b><i>0.5.1</i></div></div>
+          <div class="t"><span class="ic"></span>Activities</div>
+          <div class="t on"><span class="ic"></span>Heatmap</div>
+          <div class="t"><span class="ic"></span>Statistics</div>
+          <div class="t"><span class="ic"></span>Settings</div>
+        </div>
+        <div class="body">
+          <div class="x">x</div>
+          <h3>Heatmap</h3>
+          <div class="sub">What the world map shows</div>
+          <div class="lab" style="margin-bottom:5px">TIME RANGE</div>
+          <div class="seg"><span>All time</span><span>30 days</span><span>7 days</span><span>Today</span><span class="on">Chosen days</span><span>Chosen activities</span></div>
+          <div style="display:flex; align-items:center; justify-content:space-between; margin:4px 0 8px;">
+            <b style="font-family:Grotesk; font-size:15px">December 2026</b>
+            <span><span class="btn">This week</span> <span class="btn">Whole month</span> <span class="btn">Clear</span></span>
+          </div>
+          <div class="cal"><span class="wd">Mo</span><span class="wd">Tu</span><span class="wd">We</span><span class="wd">Th</span><span class="wd">Fr</span><span class="wd">Sa</span><span class="wd">Su</span><span class="cd e"></span><span class="cd" style="background:rgba(255,106,43,0.29)">1</span><span class="cd">2</span><span class="cd" style="background:rgba(255,106,43,0.44)">3</span><span class="cd" style="background:rgba(255,106,43,0.59)">4</span><span class="cd" style="background:rgba(255,106,43,0.26)">5</span><span class="cd">6</span><span class="cd on" style="background:rgba(255,106,43,0.90)">7</span><span class="cd on" style="background:rgba(255,106,43,0.49)">8</span><span class="cd on" style="background:rgba(255,106,43,0.38)">9</span><span class="cd">10</span><span class="cd on" style="background:rgba(255,106,43,0.65)">11</span><span class="cd on" style="background:rgba(255,106,43,0.42)">12</span><span class="cd on" style="background:rgba(255,106,43,0.54)">13</span><span class="cd" style="background:rgba(255,106,43,0.44)">14</span><span class="cd fu">15</span><span class="cd fu">16</span><span class="cd fu">17</span><span class="cd fu">18</span><span class="cd fu">19</span><span class="cd fu">20</span><span class="cd fu">21</span><span class="cd fu">22</span><span class="cd fu">23</span><span class="cd fu">24</span><span class="cd fu">25</span><span class="cd fu">26</span><span class="cd fu">27</span><span class="cd fu">28</span><span class="cd fu">29</span><span class="cd fu">30</span><span class="cd fu">31</span></div>
+          <div style="color:var(--muted); font-size:12px; margin-top:10px">6 days chosen, 57.6 km</div>
+        </div>
+      </div>
+      <div class="map" style="position:absolute; right:0; bottom:22px; z-index:3">
+        <canvas id="m5" width="300" height="190"></canvas>
+        <div class="zone" style="font-size:14px">The Barrens</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+
 </div>
 <script>
 // Heatline's palettes (same stops as Map.lua)
@@ -384,6 +440,7 @@ function track(ctx, X, Y, S) {
 
 heat(document.getElementById("m1"), "ember", { seed: 7 });
 heat(document.getElementById("m2"), "ember", { seed: 7, zoom: 1.9, ox: .14, oy: .40, track: true });
+heat(document.getElementById("m5"), "ember", { seed: 7, zoom: 1.5, ox: .10, oy: .25 });
 heat(document.getElementById("p1"), "ember", { seed: 3, zoom: 1.6, ox: .28, oy: .22 });
 heat(document.getElementById("p2"), "ice",   { seed: 3, zoom: 1.6, ox: .28, oy: .22 });
 heat(document.getElementById("p3"), "jade",  { seed: 3, zoom: 1.6, ox: .28, oy: .22 });
