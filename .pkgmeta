@@ -8,6 +8,7 @@ manual-changelog:
 
 ignore:
   - README.md
+  - CLAUDE.md
   - docs
   - tests
   - tools
