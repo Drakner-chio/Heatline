@@ -696,7 +696,7 @@ function HL:BuildSettings(page)
     ui.dot = T.Slider(heat, "Dot size", 3, 12, 1, " px", Set("dotPx", true))
     ui.dot:SetPoint("TOPLEFT", 12, -138)
     ui.dot:SetWidth(PAGE_W - 24)
-    local pl = T.Text(heat, "Colours", 13)
+    local pl = T.Text(heat, "Colors", 13)
     pl:SetPoint("TOPLEFT", 12, -186)
     ui.palettes = {}
     local px = 120

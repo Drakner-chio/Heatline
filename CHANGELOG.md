@@ -1,5 +1,9 @@
 # Heatline
 
+## 0.5.2
+
+- Smaller wording fixes in the English and German texts.
+
 ## 0.5.1
 
 - Internal changes for our group's companion tools. Nothing changes for you in the game.
