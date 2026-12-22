@@ -211,6 +211,31 @@ function Pin:OnLoad()
         l:SetColorTexture(1, 1, 1, 1)
         return l
     end)
+    self.explore = Pool(self, function(p)
+        local b = CreateFrame("Button", nil, p)
+        b.ring = b:CreateTexture(nil, "OVERLAY", nil, 3)
+        b.ring:SetAllPoints()
+        b.ring:SetTexture(HL.DOT_TEXTURE)
+        b.ring:SetVertexColor(0.05, 0.05, 0.07, 0.9)
+        b.core = b:CreateTexture(nil, "OVERLAY", nil, 4)
+        b.core:SetPoint("CENTER")
+        b.core:SetTexture(HL.DOT_TEXTURE)
+        b.mark = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        b.mark:SetPoint("CENTER", 0, 0)
+        b.mark:SetText("?")
+        b:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:AddLine(HL.Explore:AreaName(self.area))
+            GameTooltip:AddLine(L["Not discovered yet"], 1, 1, 1)
+            GameTooltip:AddLine(L["Click: guide me here"], 0.7, 0.7, 0.7)
+            GameTooltip:Show()
+        end)
+        b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        b:SetScript("OnClick", function(self)
+            HL.Explore:Start({ zone = self.mapID }, { map = self.mapID, a = self.area })
+        end)
+        return b
+    end)
     self.dots = Pool(self, function(p)
         local t = p:CreateTexture(nil, "OVERLAY", nil, 2)
         t:SetTexture(HL.DOT_TEXTURE)
@@ -233,6 +258,7 @@ function Pin:OnCanvasScaleChanged()
 end
 
 function Pin:Clear()
+    Begin(self.explore) Done(self.explore)
     Begin(self.heat) Done(self.heat)
     Begin(self.lines) Done(self.lines)
     Begin(self.dots) Done(self.dots)
@@ -262,6 +288,12 @@ function Pin:Draw()
     local dim = HL.db.heat and drawn > 0 and HL.db.dim or 0
     self.dim:SetAlpha(dim / 100)
     self.dim:SetShown(dim > 0)
+
+    Begin(self.explore)
+    if HL.db.explorePins and HL.Explore and ns.EXPLORE and ns.EXPLORE.zones[mapID] then
+        self:DrawExplore(mapID, w, h, scale)
+    end
+    Done(self.explore)
 
     Begin(self.lines)
     Begin(self.dots)
@@ -299,6 +331,27 @@ function Pin:DrawHeat(sources, w, h, scale)
         tex:SetVertexColor(r, g, bl, alpha * (0.45 + 0.55 * t))
     end
     return #bins
+end
+
+-- Areas of the zone's exploration challenge not discovered yet
+function Pin:DrawExplore(mapID, w, h, scale)
+    local E = HL.Explore
+    local tour = E:Tour()
+    local size = 18 / scale
+    for _, e in ipairs((E:Zone(mapID))) do
+        local a = e.a
+        if not e.done and a.key then
+            local b = Take(self.explore)
+            b.mapID, b.area = mapID, a
+            b:ClearAllPoints()
+            b:SetPoint("CENTER", self, "TOPLEFT", a.x * w, -a.y * h)
+            b:SetSize(size, size)
+            b.core:SetSize(size * 0.72, size * 0.72)
+            local target = tour and tour.target and tour.target.a == a
+            b.core:SetVertexColor(HL.ACCENT[1], HL.ACCENT[2], HL.ACCENT[3], target and 1 or 0.85)
+            pcall(b.mark.SetFont, b.mark, "Fonts\\FRIZQT__.TTF", math.max(6, 11 / scale), "OUTLINE")
+        end
+    end
 end
 
 function Pin:DrawTrack(a, mapID, kids, w, h, scale)

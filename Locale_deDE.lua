@@ -167,4 +167,36 @@ ns.TRANSLATIONS.deDE = {
     ["This character is not shared."] = "Dieser Charakter wird nicht geteilt.",
     ["Shared with the Foreverline app: foreverline.de/heatline"] = "Wird mit der Foreverline-App geteilt: foreverline.de/heatline",
     ["Goes up as soon as the Foreverline app is out."] = "Geht hoch, sobald die Foreverline-App da ist.",
+
+    -- Explore
+    ["Explore"] = "Entdecken",
+    ["Areas you still need for the Explorer challenges"] = "Gebiete, die dir für die Entdecker-Herausforderungen fehlen",
+    ["Skip"] = "Überspringen",
+    ["Guide"] = "Führen",
+    ["Guide me round"] = "Ganz abfahren",
+    ["Guiding:"] = "Führung:",
+    ["Pick a zone or a continent and Heatline guides you to every area still missing."] =
+        "Wähle eine Zone oder einen Kontinent, Heatline führt dich zu jedem fehlenden Gebiet.",
+    ["Missing: "] = "Fehlt: ",
+    ["All discovered"] = "Alles entdeckt",
+    ["%s - %d left in the zone"] = "%s - noch %d in der Zone",
+    ["%s: every area discovered!"] = "%s: alle Gebiete entdeckt!",
+    ["Every area to go to is discovered!"] = "Alle Gebiete mit Wegpunkt sind entdeckt!",
+    ["Next: %s (%s)"] = "Nächstes Ziel: %s (%s)",
+    ["Tip: with Shortest Path Forever installed, Heatline guides you with its arrow, across zones and with flights."] =
+        "Tipp: Mit Shortest Path Forever führt dich Heatline mit dessen Pfeil, auch über Zonen und mit Flugrouten.",
+    ["Exploring stopped."] = "Entdecken beendet.",
+    ["Skipped: %s"] = "Übersprungen: %s",
+    ["Discovered: %s - %d left in %s"] = "Entdeckt: %s - noch %d in %s",
+    ["Exploring stopped (the route was ended in Shortest Path)."] = "Entdecken beendet (die Route wurde in Shortest Path beendet).",
+    ["%s wasn't discovered here - skipped for now."] = "%s wurde hier nicht entdeckt - vorerst übersprungen.",
+    ["Looking for the next area..."] = "Suche das nächste Gebiet...",
+    ["Nothing to explore here."] = "Hier gibt es nichts zu entdecken.",
+    ["Explore: /heat explore (this zone), /heat explore kalimdor | ek, /heat explore skip | stop"] =
+        "Entdecken: /heat explore (diese Zone), /heat explore kalimdor | ek, /heat explore skip | stop",
+    ["Not discovered yet"] = "Noch nicht entdeckt",
+    ["Click: guide me here"] = "Klick: hierher führen",
+    ["Show areas still to discover on the zone map"] = "Fehlende Gebiete auf der Zonenkarte zeigen",
+    ["Commands: /heat (window), /heat start, /heat stop, /heat pause, /heat explore, /heat rec (recording on/off), /heat map (heatmap on/off), /heat stats"] =
+        "Befehle: /heat (Fenster), /heat start, /heat stop, /heat pause, /heat explore, /heat rec (Aufzeichnung an/aus), /heat map (Heatmap an/aus), /heat stats",
 }

@@ -18,6 +18,7 @@ HL.ui = {}
 local PAGES = {
     { key = "activities", title = "Activities", sub = "Your trips, newest first", icon = "Interface\\Icons\\Ability_Tracking" },
     { key = "heatmap", title = "Heatmap", sub = "What the world map shows", icon = "Interface\\Icons\\INV_Misc_Map_01" },
+    { key = "explore", title = "Explore", sub = "Areas you still need for the Explorer challenges", icon = "Interface\\Icons\\INV_Misc_Spyglass_02" },
     { key = "stats", title = "Statistics", sub = "Totals, records and your zones", icon = "Interface\\Icons\\INV_Misc_Note_05" },
     { key = "settings", title = "Settings", sub = "Recording and the heatmap", icon = "Interface\\Icons\\INV_Misc_Gear_01" },
 }
@@ -109,6 +110,7 @@ function HL:BuildWindow()
     self.window = f
     self:BuildActivities(f.pages.activities)
     self:BuildHeatmapPage(f.pages.heatmap)
+    self:BuildExplorePage(f.pages.explore)
     self:BuildStats(f.pages.stats)
     self:BuildSettings(f.pages.settings)
     f:SetScript("OnShow", function() HL:RefreshWindow() end)
@@ -518,6 +520,128 @@ function HL:BuildHeatmapPage(page)
 end
 
 ---------------------------------------------------------------------------
+-- Explore: the areas of the Explorer challenges still to discover, and the guide
+---------------------------------------------------------------------------
+local ZROW_H, ZROW_GAP = 50, 5
+
+function HL:BuildExplorePage(page)
+    local E = self.Explore
+    local ui = {}
+    self.ui.explore = ui
+    ui.cid = 62355
+
+    -- the guide: status, skip, stop
+    local bar = T.Card(page, nil, PAGE_W, 40)
+    bar:SetPoint("TOPLEFT")
+    ui.status = T.Text(bar, nil, 13)
+    ui.status:SetPoint("LEFT", 12, 0)
+    ui.status:SetWidth(PAGE_W - 210)
+    ui.status:SetWordWrap(false)
+    ui.stop = T.Button(bar, "Stop", 70, 22)
+    ui.stop:SetPoint("RIGHT", -9, 0)
+    ui.stop:SetScript("OnClick", function() E:Stop() end)
+    ui.skip = T.Button(bar, "Skip", 100, 22)
+    ui.skip:SetPoint("RIGHT", ui.stop, "LEFT", -5, 0)
+    ui.skip:SetScript("OnClick", function() E:Skip() end)
+
+    -- continents
+    ui.cont = {}
+    local x = 0
+    for _, cid in ipairs({ 62355, 62353 }) do
+        local b = T.Button(page, nil, 150, 24)
+        b:SetPoint("TOPLEFT", x, -50)
+        b:SetScript("OnClick", function() ui.cid = cid page:Refresh() end)
+        ui.cont[cid] = b
+        x = x + 155
+    end
+    ui.guideCont = T.Button(page, "Guide me round", 148, 24)
+    ui.guideCont:SetPoint("TOPRIGHT", 0, -50)
+    ui.guideCont:SetScript("OnClick", function() E:Start({ continent = ui.cid }) end)
+
+    local top = 84
+    local sf, content = T.Scroll(page, PAGE_W, BODY_H - 16 - top)
+    sf:SetPoint("TOPLEFT", 0, -top)
+    ui.rows = {}
+
+    local function Row(i)
+        local r = CreateFrame("Frame", nil, content)
+        r:SetSize(PAGE_W, ZROW_H)
+        r:SetPoint("TOPLEFT", 0, -(i - 1) * (ZROW_H + ZROW_GAP))
+        r.bg = T.Fill(r, C.card)
+        T.Border(r, C.line)
+        r.name = T.Text(r, nil, 14)
+        r.name:SetPoint("TOPLEFT", 12, -8)
+        r.name:SetWidth(190)
+        r.name:SetWordWrap(false)
+        r.count = T.Text(r, nil, 12, C.muted)
+        r.count:SetPoint("TOPLEFT", 206, -9)
+        r.track = r:CreateTexture(nil, "ARTWORK")
+        r.track:SetPoint("TOPLEFT", 250, -13)
+        r.track:SetSize(50, 5)
+        r.track:SetColorTexture(unpack(C.track))
+        r.fill = r:CreateTexture(nil, "ARTWORK", nil, 1)
+        r.fill:SetPoint("TOPLEFT", r.track, "TOPLEFT")
+        r.fill:SetHeight(5)
+        r.fill:SetColorTexture(unpack(C.accent))
+        r.missing = T.Text(r, nil, 11, C.faint)
+        r.missing:SetPoint("TOPLEFT", 12, -28)
+        r.missing:SetWidth(PAGE_W - 24)
+        r.missing:SetWordWrap(false)
+        r.map = T.Button(r, "Map", 60, 20)
+        r.map:SetPoint("TOPRIGHT", -8, -7)
+        r.map:SetScript("OnClick", function()
+            if not InCombatLockdown() then
+                if OpenWorldMap then pcall(OpenWorldMap, r.mapID)
+                elseif WorldMapFrame then ShowUIPanel(WorldMapFrame) WorldMapFrame:SetMapID(r.mapID) end
+            end
+        end)
+        r.guide = T.Button(r, "Guide", 70, 20)
+        r.guide:SetPoint("RIGHT", r.map, "LEFT", -4, 0)
+        r.guide:SetScript("OnClick", function() E:Start({ zone = r.mapID }) end)
+        return r
+    end
+
+    function page:Refresh()
+        local tour = E:Tour()
+        ui.status:SetText(tour and ("|cffff6a2b" .. L["Guiding:"] .. "|r " .. (E:Status() or ""))
+            or L["Pick a zone or a continent and Heatline guides you to every area still missing."])
+        ui.skip:SetShown(tour ~= nil and tour.target ~= nil)
+        ui.stop:SetShown(tour ~= nil)
+        for cid, b in pairs(ui.cont) do
+            local _, done, total = E:Continent(cid)
+            b:SetLabel(nil)
+            b.label:SetText(string.format("%s  %d/%d", HL:MapName(ns.EXPLORE.continents[cid].map), done, total))
+            b:SetPrimary(cid == ui.cid)
+        end
+        local zones = E:Continent(ui.cid)
+        table.sort(zones, function(a, b)
+            if a.complete ~= b.complete then return not a.complete end
+            return E:ZoneName(a.map) < E:ZoneName(b.map)
+        end)
+        for i, z in ipairs(zones) do
+            local r = ui.rows[i] or Row(i)
+            ui.rows[i] = r
+            r.mapID = z.map
+            r.name:SetText((z.complete and "|cff4dff66\226\156\147|r " or "") .. E:ZoneName(z.map))
+            r.count:SetText(string.format("%d/%d", z.done, z.total))
+            r.fill:SetWidth(math.max(1, 50 * (z.total > 0 and z.done / z.total or 0)))
+            local miss = {}
+            if not z.complete then
+                for _, e in ipairs((E:Zone(z.map))) do
+                    if not e.done then miss[#miss + 1] = E:AreaName(e.a) end
+                end
+            end
+            r.missing:SetText(#miss > 0 and (L["Missing: "] .. table.concat(miss, ", ")) or L["All discovered"])
+            r.guide:SetShown(#miss > 0)
+            r.bg:SetColorTexture(unpack((tour and tour.scope.zone == z.map) and C.cardHi or C.card))
+            r:Show()
+        end
+        for i = #zones + 1, #ui.rows do ui.rows[i]:Hide() end
+        content:SetHeight(math.max(1, #zones * (ZROW_H + ZROW_GAP)))
+    end
+end
+
+---------------------------------------------------------------------------
 -- Statistics
 ---------------------------------------------------------------------------
 local DAYS = 14
@@ -725,14 +849,16 @@ function HL:BuildSettings(page)
     ui.shareStatus:SetWidth(PAGE_W - 64)
     y = y - 74 - 8
 
-    local more = T.Card(content, "More", PAGE_W, 116)
+    local more = T.Card(content, "More", PAGE_W, 140)
     more:SetPoint("TOPLEFT", 0, y)
     ui.minimap = T.Switch(more, "Minimap button", function(on) HL.db.minimap = on HL:UpdateMinimapButton() end)
     ui.minimap:SetPoint("TOPLEFT", 12, -30)
     ui.upload = T.Switch(more, "I use the Discord uploader (\"Upload now\" button)", Set("upload", true))
     ui.upload:SetPoint("TOPLEFT", 12, -54)
+    ui.explorePins = T.Switch(more, "Show areas still to discover on the zone map", Set("explorePins", true))
+    ui.explorePins:SetPoint("TOPLEFT", 12, -78)
     ui.clearZone = T.Button(more, "Clear this zone", 150, 22)
-    ui.clearZone:SetPoint("TOPLEFT", 12, -84)
+    ui.clearZone:SetPoint("TOPLEFT", 12, -108)
     ui.clearZone:SetDanger(true)
     ui.clearZone:SetScript("OnClick", function()
         local mapID = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
@@ -746,7 +872,7 @@ function HL:BuildSettings(page)
     ui.clearAll:SetScript("OnClick", function()
         T.Confirm(L["Delete all heatmaps, activities and statistics of this character?"], function() HL:ClearAll() end)
     end)
-    y = y - 116
+    y = y - 140
     content:SetHeight(-y)
 
     function page:Refresh()
@@ -762,6 +888,7 @@ function HL:BuildSettings(page)
         ui.minimap:SetOn(db.minimap)
         ui.auto:SetOn(db.autoActivities)
         ui.upload:SetOn(db.upload)
+        ui.explorePins:SetOn(db.explorePins)
         ui.share:SetOn(HL:Shares())
         ui.shareStatus:SetText(HL:ForeverlineStatus())
     end

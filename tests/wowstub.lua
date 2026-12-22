@@ -224,3 +224,68 @@ function GetRealmName() return "Forever" end
 function UnitClass() return "Krieger", "WARRIOR", 1 end
 RELOADS = 0
 function ReloadUI() RELOADS = RELOADS + 1 end
+
+-- Explore: real zones of the data, with where they lie on their continent
+MAPS[1414] = { name = "Kalimdor", w = 12000, h = 8000 }
+MAPS[1415] = { name = "Östliche Königreiche", w = 12000, h = 8000 }
+MAPS[1440] = { name = "Ashenvale", w = 5800, h = 3870, parent = 1414, rect = { 0.40, 0.60, 0.30, 0.43 } }
+MAPS[1411] = { name = "Durotar", w = 5290, h = 3525, parent = 1414, rect = { 0.60, 0.68, 0.45, 0.60 } }
+MAPS[1420] = { name = "Tirisfal", w = 4500, h = 3000, parent = 1415, rect = { 0.40, 0.55, 0.10, 0.20 } }
+local rectOn = C_Map.GetMapRectOnMap
+C_Map.GetMapRectOnMap = function(child, parent)
+    local m = MAPS[child]
+    if m and m.rect and m.parent == parent then return m.rect[1], m.rect[2], m.rect[3], m.rect[4] end
+    return rectOn(child, parent)
+end
+local playerPos = C_Map.GetPlayerMapPosition
+C_Map.GetPlayerMapPosition = function(mapID)
+    local m = MAPS[POS.map]
+    if POS.x and m and m.parent == mapID and m.rect then
+        local r = m.rect
+        return Vec(r[1] + POS.x * (r[2] - r[1]), r[3] + POS.y * (r[4] - r[3]))
+    end
+    return playerPos(mapID)
+end
+C_Map.GetAreaInfo = function(area) return AREA_NAMES and AREA_NAMES[area] end
+
+-- uncovered map pieces per map: EXPLORED[mapID] = { ["ox:oy:w:h"] = true }
+EXPLORED = {}
+C_MapExplorationInfo = {
+    GetExploredMapTextures = function(mapID)
+        local out = {}
+        for key in pairs(EXPLORED[mapID] or {}) do
+            local ox, oy, w, h = key:match("(%d+):(%d+):(%d+):(%d+)")
+            out[#out + 1] = { offsetX = tonumber(ox), offsetY = tonumber(oy), textureWidth = tonumber(w),
+                textureHeight = tonumber(h), fileDataIDs = { 1 } }
+        end
+        return out
+    end,
+}
+ACH_DONE, CRIT_DONE = {}, {}
+function GetAchievementInfo(id) return id, "Ach " .. id, 0, ACH_DONE[id] or false end
+function GetAchievementCriteriaInfoByID(ach, crit) return "Crit " .. crit, 43, CRIT_DONE[crit] or false end
+
+-- the game's map waypoint
+WAYPOINT, SUPERTRACK = nil, false
+UiMapPoint = { CreateFromCoordinates = function(map, x, y) return { uiMapID = map, x = x, y = y } end }
+C_Map.CanSetUserWaypointOnMap = function() return true end
+C_Map.SetUserWaypoint = function(p) WAYPOINT = p end
+C_Map.ClearUserWaypoint = function() WAYPOINT = nil end
+C_SuperTrack = { SetSuperTrackedUserWaypoint = function(on) SUPERTRACK = on end }
+
+-- a stand-in for Shortest Path Forever's API (installed when a test sets SPF_ON)
+SPF = { routes = {}, ended = nil, refuse = false }
+function InstallSPF()
+    ShortestPathForever = { API = {
+        version = 2,
+        NavigateRoute = function(owner, stops)
+            if SPF.refuse then return false end
+            SPF.routes[#SPF.routes + 1] = { owner = owner, stops = stops }
+            SPF.current, SPF.ended = 1, nil
+            return true
+        end,
+        CurrentStop = function() return SPF.current end,
+        Ended = function() return SPF.ended end,
+        Cancel = function() SPF.current, SPF.cancelled = nil, true end,
+    } }
+end

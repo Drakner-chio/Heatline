@@ -849,6 +849,192 @@ Eq(HeatlineDB.foreverline.format, 1) True(type(HeatlineDB.foreverline.chars) == 
 c = HL.char
 
 ---------------------------------------------------------------------------
+Step("explore: the data")
+local X = NS.EXPLORE
+local E = HL.Explore
+local nz, na, keys = 0, 0, 0
+for mapID, z in pairs(X.zones) do
+    nz = nz + 1
+    local seen = {}
+    for _, a in ipairs(z.areas) do
+        na = na + 1
+        if a.key then
+            keys = keys + 1
+            True(not seen[a.key], "key once per zone " .. a.key)
+            seen[a.key] = true
+            True(a.x > 0 and a.x < 1 and a.y > 0 and a.y < 1, "point on the map " .. a.name)
+        end
+    end
+end
+Eq(nz, 43, "zones") Eq(na, 549, "areas") Eq(keys, 547, "areas with a map piece")
+Eq(#X.continents[62355].achs, 20, "Kalimdor zones") Eq(#X.continents[62353].achs, 23, "Eastern Kingdoms zones")
+for _, c in pairs(X.continents) do
+    for _, ach in ipairs(c.achs) do
+        local found = false
+        for _, z in pairs(X.zones) do if z.ach == ach then found = true end end
+        True(found, "zone for challenge " .. ach)
+    end
+end
+local vot
+for _, a in ipairs(X.zones[1411].areas) do if a.name == "Valley of Trials" then vot = a end end
+Near(vot.x, 0.44, 0.03, "Valley of Trials x") Near(vot.y, 0.66, 0.03, "Valley of Trials y")
+
+Step("explore: progress")
+EXPLORED = {}
+local list, done, total = E:Zone(1440)
+Eq(done, 0) Eq(total, #X.zones[1440].areas)
+EXPLORED[1440] = { [X.zones[1440].areas[1].key] = true, [X.zones[1440].areas[2].key] = true }
+list, done = E:Zone(1440)
+Eq(done, 2, "two uncovered pieces") True(list[1].done and not list[3].done)
+-- an area without a map piece counts by its challenge
+local tir = X.zones[1420]
+local uc
+for _, a in ipairs(tir.areas) do if not a.key then uc = a end end
+True(uc and uc.name == "Undercity", "Undercity without a map piece")
+local function TirDone() local _, d = E:Zone(1420) return d end
+local before = TirDone()
+CRIT_DONE[uc.crit] = true
+Eq(TirDone(), before + 1, "counted by the challenge")
+AREA_NAMES = { [uc.area] = "Unterstadt" }
+Eq(E:AreaName(uc), "Unterstadt", "name in the game's language")
+AREA_NAMES = nil
+local zones, complete, n = E:Continent(62355)
+Eq(n, 20) Eq(complete, 0)
+ACH_DONE[855] = true                        -- Moonglade done
+zones, complete = E:Continent(62355)
+Eq(complete, 1, "a finished challenge counts the zone")
+ACH_DONE[855] = nil
+
+Step("explore: guided by Shortest Path Forever")
+InstallSPF()
+POS.map, POS.x, POS.y = 1440, 0.5, 0.5
+EXPLORED = {}
+E:Start({ zone = 1440 })
+local tour = E:Tour()
+True(tour and tour.target, "a target")
+Eq(tour.via, "spf")
+local r = SPF.routes[#SPF.routes]
+Eq(r.owner, "Heatline") Eq(#r.stops, 1) Eq(r.stops[1].map, 1440)
+True(r.stops[1].title:find(tour.target.a.name, 1, true), "title names the area")
+-- the target is the nearest
+local best, bd = nil, math.huge
+for _, a in ipairs(X.zones[1440].areas) do
+    local d = E:Distance(1440, a)
+    if a.key and d < bd then best, bd = a, d end
+end
+Eq(tour.target.a, best, "nearest area first")
+-- discovered -> next
+local first = tour.target.a
+EXPLORED[1440] = { [first.key] = true }
+E:Tick(100)
+True(LOG[#LOG - 1]:find("Discovered") or LOG[#LOG]:find("Discovered"), "says so")
+True(E:Tour().target.a ~= first, "on to the next")
+Eq(#SPF.routes, 2, "sent to Shortest Path again")
+-- skip
+local second = E:Tour().target.a
+E:Skip()
+True(E:Tour().target.a ~= second and E:Tour().skipped[second.key], "skipped")
+-- there, but it doesn't uncover: skipped after a while
+local t3 = E:Tour().target.a
+POS.x, POS.y = t3.x, t3.y
+E:Tick(200) E:Tick(205)
+Eq(E:Tour().target.a, t3, "waits a little")
+E:Tick(211)
+True(E:Tour().target.a ~= t3, "then moves on")
+True(LOG[#LOG]:find("wasn't discovered") or LOG[#LOG - 1]:find("wasn't discovered"), "says so")
+-- refused (combat): tried again
+SPF.refuse = true
+E:Skip()
+True(E:Tour().pending, "pending")
+SPF.refuse = false
+E:Tick(300)
+True(not E:Tour().pending, "sent on the next check")
+-- ended in Shortest Path by hand
+SPF.ended = "cancelled"
+E:Tick(301)
+Eq(E:Tour(), nil, "stops with it")
+-- all discovered
+local all = {}
+for _, a in ipairs(X.zones[1440].areas) do if a.key then all[a.key] = true end end
+EXPLORED[1440] = all
+E:Start({ zone = 1440 })
+Eq(E:Tour(), nil, "nothing left")
+True(LOG[#LOG]:find("every area discovered"), "says so")
+EXPLORED = {}
+
+Step("explore: a continent")
+POS.map, POS.x, POS.y = 1411, 0.5, 0.5        -- in Durotar
+E:Start({ continent = 62355 })
+Eq(E:Tour().target.map, 1411, "nearest is in the zone you're in")
+E:Stop()
+Eq(E:Tour(), nil)
+True(SPF.cancelled, "route taken back from Shortest Path")
+
+Step("explore: the game's waypoint without Shortest Path")
+ShortestPathForever = nil
+POS.map, POS.x, POS.y = 1440, 0.5, 0.5
+E:Start({ zone = 1440 })
+Eq(E:Tour().via, "waypoint")
+True(WAYPOINT and WAYPOINT.uiMapID == 1440 and SUPERTRACK, "map waypoint, tracked")
+Near(WAYPOINT.x, E:Tour().target.a.x, 1e-9)
+True(LOG[#LOG]:find("Shortest Path Forever"), "tip")
+E:Stop()
+Eq(WAYPOINT, nil, "waypoint cleared")
+
+Step("explore: window and map")
+HL:BuildWindow():Show()
+HL:ShowPage("explore")
+local xu = HL.ui.explore
+local shown = 0
+for _, row in ipairs(xu.rows) do if row:IsShown() then shown = shown + 1 end end
+Eq(shown, 20, "Kalimdor's zones")
+True(xu.cont[62355].label:GetText():find("Kalimdor"), "continent button")
+xu.cont[62353]:Click()
+shown = 0
+for _, row in ipairs(xu.rows) do if row:IsShown() then shown = shown + 1 end end
+Eq(shown, 23, "Eastern Kingdoms' zones")
+xu.cont[62355]:Click()
+local arow
+for _, row in ipairs(xu.rows) do if row.mapID == 1440 then arow = row end end
+True(arow.missing:GetText():find("Missing"), "missing areas listed")
+arow.guide:Click()
+Eq(E:Tour().scope.zone, 1440, "Guide starts the zone")
+True(xu.status:GetText():find("Guiding"), "status")
+True(xu.skip:IsShown() and xu.stop:IsShown())
+xu.stop:Click()
+Eq(E:Tour(), nil)
+xu.guideCont:Click()
+Eq(E:Tour().scope.continent, 62355, "whole continent")
+E:Stop()
+WorldMapFrame:Show()
+WorldMapFrame.__mapID = 1440
+HL:RedrawMap()
+local pin = HL.Provider.pin
+Eq(pin.explore.used, #X.zones[1440].areas, "a mark per missing area")
+local mark = pin.explore.items[1]
+mark:Click()
+Eq(E:Tour().target.a, mark.area, "clicking a mark goes there")
+E:Stop()
+HL.db.explorePins = false HL:RedrawMap()
+Eq(pin.explore.used, 0, "marks off")
+HL.db.explorePins = true
+
+Step("explore: /heat explore")
+POS.map = 1440
+SlashCmdList.HEATLINE("explore")
+Eq(E:Tour().scope.zone, 1440, "this zone")
+SlashCmdList.HEATLINE("explore skip")
+SlashCmdList.HEATLINE("explore stop")
+Eq(E:Tour(), nil)
+SlashCmdList.HEATLINE("explore ek")
+Eq(E:Tour().scope.continent, 62353)
+SlashCmdList.HEATLINE("explore stop")
+POS.map = 2
+SlashCmdList.HEATLINE("explore")
+True(LOG[#LOG]:find("Nothing to explore"), "nothing here")
+POS.map = 1
+
+---------------------------------------------------------------------------
 Step("no writes to the game's own globals (taint)")
 -- Assigning a Blizzard global, even to itself ("X = X or {}"), marks it as
 -- touched by Heatline; secure code that reads it later (a macro running a

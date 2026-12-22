@@ -1,5 +1,11 @@
 # Heatline
 
+## 0.6.0
+
+- **Explore:** a new page in the window shows every zone of the Explorer challenges (Explore Kalimdor, Explore Eastern Kingdoms) with how many of its areas you've discovered and which are still missing. **Guide** takes you to the missing areas of a zone one by one, nearest first; **Guide me round** does a whole continent. With Shortest Path Forever installed you get its arrow and route, across zones and with flights; without it, the game's own map waypoint. When an area is discovered, the guide moves on to the next by itself; **Skip** and **Stop** are always there.
+- Missing areas show as marks on the zone map – click one to be guided there (can be switched off in the settings).
+- `/heat explore` guides you round the zone you're in, `/heat explore kalimdor` or `/heat explore ek` round a continent, `/heat explore skip` and `/heat explore stop`.
+
 ## 0.5.2
 
 - Smaller wording fixes in the English and German texts.

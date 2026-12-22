@@ -39,6 +39,7 @@ HL.DEFAULTS = {
     minimap = true,     -- minimap button
     minimapAngle = 215,
     upload = false,     -- show "Upload now" (for the Discord uploader)
+    explorePins = true, -- areas still to discover on the zone map
 }
 
 -- Per-character data (HeatlineCharDB)
@@ -421,6 +422,8 @@ function HL:Slash(msg)
         self.Recorder:StartActivity()
     elseif msg == "stop" then
         if self.char.current then self.Recorder:StopActivity() else self:Print(L["No activity under way."]) end
+    elseif msg:match("^explore") then
+        if self.Explore then self.Explore:Slash(msg:match("^explore%s*(.*)$")) end
     elseif msg == "upload" then
         self:UploadNow()
     elseif msg == "pause" then
@@ -430,7 +433,7 @@ function HL:Slash(msg)
         self:Print(string.format(L["%s in total, %s moving, %d activities."],
             HL.Distance(t.yards), HL.Duration(t.moving), #self.char.activities))
     else
-        self:Print(L["Commands: /heat (window), /heat start, /heat stop, /heat pause, /heat rec (recording on/off), /heat map (heatmap on/off), /heat stats"])
+        self:Print(L["Commands: /heat (window), /heat start, /heat stop, /heat pause, /heat explore, /heat rec (recording on/off), /heat map (heatmap on/off), /heat stats"])
     end
 end
 

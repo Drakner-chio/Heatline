@@ -5,6 +5,7 @@
 ## Author: Drakner-chio
 ## Version: @project-version@
 ## IconTexture: Interface\AddOns\Heatline\media\Logo
+## OptionalDeps: ShortestPathForever
 ## SavedVariables: HeatlineDB
 ## SavedVariablesPerCharacter: HeatlineCharDB
 ## X-License: MIT
@@ -19,6 +20,8 @@ Core.lua
 Recorder.lua
 Stats.lua
 Foreverline.lua
+Explore_Data.lua
+Explore.lua
 Map.lua
 Map.xml
 Theme.lua

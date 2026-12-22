@@ -15,6 +15,7 @@
 - **By hand, if you like.** Start, stop and pause activities yourself (window, `/heat start|stop|pause` or key bindings), or turn off automatic activities altogether.
 - **Discord (optional).** A self-hosted bot posts every finished activity with a route picture to a channel of your choice – setup in [discord-bot/README.md](discord-bot/README.md).
 - **foreverline.de (coming).** Share a character's heatmap and activities with your group on foreverline.de through the Foreverline app – per character, switchable in the settings.
+- **Explore.** See which areas of the Explorer challenges you're still missing, zone by zone, and get guided to them one by one – with Shortest Path Forever's arrow if you have it, else the game's map waypoint.
 - **Statistics.** Total distance and time, records (longest activity, longest time, best day), the last 14 days as a chart, this week, and your top zones with how much of each you've explored.
 - **Per character.** Every character has its own heatmap and statistics; the settings are shared.
 - English and German.
@@ -23,6 +24,7 @@
 
 - `/heat` – open the window
 - `/heat start`, `/heat stop`, `/heat pause` – activities by hand
+- `/heat explore` – guide me round this zone (`kalimdor` / `ek` for a continent, `skip`, `stop`)
 - `/heat upload` – save now for the Discord uploader (reloads the interface)
 - `/heat rec` – recording on/off
 - `/heat map` – heatmap on/off
