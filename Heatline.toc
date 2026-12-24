@@ -1,5 +1,6 @@
 ## Interface: 16001
 ## Title: |cffff6a2bHeatline|r
+## Category: Foreverline
 ## Notes: Your own heatmap: everywhere your character has been, on the world map. With activities and statistics.
 ## Notes-deDE: Deine persönliche Heatmap: überall, wo dein Charakter unterwegs war, auf der Weltkarte. Mit Aktivitäten und Statistik.
 ## Author: Drakner-chio
